@@ -9,13 +9,12 @@ from torch.utils.data import Dataset, DataLoader, random_split
 from sklearn.metrics import f1_score
 
 from training.GNN.graph import LocalEncoder, STGNN
-from training.GNN.dataloader import extract_node_features, build_global_label
-from train import (
+from training.config import CFG, SU_LOCATIONS
+from training.dataloaders import extract_node_features, build_global_label
+from training.GNN.train import (
     WeightedChannelBCE,
     compute_pos_weight,
     compute_metrics,
-    CFG,
-    SU_LOCATIONS,
 )
 
 
@@ -636,7 +635,7 @@ def train_combined(mobile_dataset, stationary_dataset, cfg,
 
 if __name__ == '__main__':
 
-    from training.GNN.dataloader import SpectrumDataset
+    from training.dataloaders import SpectrumDataset
 
     def load_json(path):
         with open(path) as f:

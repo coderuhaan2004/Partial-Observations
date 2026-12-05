@@ -156,3 +156,70 @@ No change to the PSD tensor dimensions or the core convolutional blocks is
 needed for the first experiment. This is the smallest implementation that is
 directly analogous to the paper while matching our moving PU bands and
 distance-dependent SU observations.
+
+## Three-SU comparison figures
+
+For a three-SU dataset in the hardware JSONL format, run the comparison from
+the repository root:
+
+```bash
+python -m pip install -r src/training/requirements.txt
+PYTHONPATH=src python -m training.paper_results \
+  --data-dir path/to/experiment \
+  --output-dir path/to/results \
+  --epochs 50 \
+  --models CEL-CNN \
+  --device cuda
+```
+
+By default, the runner finds one `su-001..003*.jsonl` stream and one
+`pu-001..003*.json` or `.jsonl` log per device. Use `--su-files` and
+`--pu-files` followed by three paths each if a directory contains multiple
+experiments or differently named files. The split is chronological. `--models`
+accepts one or more of `STGNN`, `ConcatMLP`, and `CEL-CNN`; by default, all
+three are trained and compared. The example selects only CEL-CNN, so the other
+models are neither trained nor included in its results.
+Training defaults to CUDA and reports the GPU name; it fails clearly if CUDA
+is unavailable. Pass `--device cpu` to opt into CPU training.
+
+The CNN derives a `[32, 10]` grid from each SU's IQ frame by averaging adjacent
+Welch PSD bins. It trains one ten-channel CNN per SU against the shared PU
+ground-truth labels. The initial convolution is averaged across SUs, while
+each channel's grouped-convolution and output-head weights are averaged across
+matching channel branches. The best checkpoint is selected using validation
+F1 from mean-probability fusion. `cel_majority_vote_metrics` separately
+records the paper-style thresholded majority-vote result. This adapts the
+collaboration to dynamic, all-channel observations instead of assigning each
+SU a fixed `class_dir`.
+
+The CNN PSD grids are cached as float16 when CEL-CNN is selected, adding about
+`N * 3 * 32 * 10 * 2` bytes for `N` aligned samples. Other `SpectrumDataset`
+uses retain their existing memory footprint unless `include_cnn_features=True`
+is requested.
+
+The runner writes `training_convergence.png`, `test_roc.png`,
+`snr_conditioned_roc.png`, `detection_vs_snr.png` (when finite SNR values are
+available), `comparison_metrics.json`, and best weights for the selected
+models to the output directory.
+`snr_conditioned_roc.png` shows a separate ROC panel for each model, with up to
+three ROC curves per panel for low-, middle-, and high-SNR quantile groups.
+Quantiles are computed from finite held-out test SNR observations. A group is
+plotted only when it contains both occupied and vacant ground-truth channels;
+its sample counts and AUC are recorded in the metrics JSON.
+The SNR plot uses the maximum finite logged per-channel SNR across the three
+SUs and reports how many positive test examples had such a value. Hardware
+writers that emit SNR only after a local detection produce a censored SNR
+sample; in that case the curve is a conditional trend over the available
+measurements, not a controlled or unbiased probability-of-detection sweep.
+Up to eight quantile bins are formed from eligible positive test examples; the
+x-coordinate is each bin's median SNR. Interpret it over the measured x-axis
+range only; the runner does not invent or extrapolate values to the paper's
+SNR range. Null SNR is replaced by a `-30 dB` sentinel only in the existing
+normalized model input; it is never plotted as a measured value.
+
+The comparison assumes that the three SU streams belong to the same run, the
+PU event logs are ground truth, timestamps are trustworthy, and the configured
+`SU_LOCATIONS` are suitable for the graph edges. It uses a single
+chronological 70/15/15 split and one random seed. Result JSON records the input
+file paths and assumptions so generated figures can be traced to the supplied
+dataset.

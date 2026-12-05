@@ -1,3 +1,3 @@
-from .concat_mlp import ConcatMLP
+from .model import ConcatMLP
 
 __all__ = ["ConcatMLP"]

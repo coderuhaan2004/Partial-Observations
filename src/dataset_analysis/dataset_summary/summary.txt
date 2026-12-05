@@ -1,0 +1,29 @@
+Dataset summary
+Dataset directory: /content/Experiment_1
+Secondary users: su-001, su-002, su-003
+Primary users: pu-001, pu-002, pu-003
+Channels: 10
+PU log coverage: 2026-10-28T19:06:40+00:00 to 2026-10-29T05:14:14.865805+00:00 (36330.93 seconds)
+
+Secondary-user streams:
+- su-001: 335,941 frames, 35631.61 seconds, 9.428 frames/s; mean finite SNR 25.04927386496037 dB
+- su-002: 300,977 frames, 35680.87 seconds, 8.435 frames/s; mean finite SNR 24.336599649627992 dB
+- su-003: 302,308 frames, 35678.01 seconds, 8.473 frames/s; mean finite SNR 24.330271149232875 dB
+
+Primary-user activity:
+- pu-001: 1,024 events, 697 active (68.07%), 35713.80 logged seconds
+- pu-002: 1,009 events, 671 active (66.50%), 35210.52 logged seconds
+- pu-003: 1,004 events, 696 active (69.32%), 34940.80 logged seconds
+
+Global channel occupancy (PU event intervals):
+- Channel 1: 29.46%
+- Channel 2: 25.64%
+- Channel 3: 27.05%
+- Channel 4: 26.88%
+- Channel 5: 25.72%
+- Channel 6: 26.22%
+- Channel 7: 25.96%
+- Channel 8: 26.97%
+- Channel 9: 26.52%
+- Channel 10: 28.01%
+

@@ -10,7 +10,7 @@ from typing import Any, Sequence
 import torch
 from torch.utils.data import Dataset
 
-from training.GNN.dataloader import build_global_label, extract_node_features
+from training.dataloaders import build_global_label, extract_node_features
 
 
 def load_json(path: str | Path) -> Any:

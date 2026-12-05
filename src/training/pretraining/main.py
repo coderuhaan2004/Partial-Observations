@@ -7,9 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
-from training.GNN.dataloader import SpectrumDataset
+from training.config import CFG
+from training.dataloaders import SpectrumDataset
 from training.GNN.graph import STGNN
-from training.GNN.train import CFG, train
+from training.GNN.train import train
 
 from .data import MobileSUDataset, load_manifest
 from .model import transfer_encoder_weights

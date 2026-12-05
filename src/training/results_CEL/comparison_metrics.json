@@ -1,0 +1,379 @@
+{
+  "result_source": "Selected-model metrics and plots are computed from the supplied SU/PU dataset files; no generated samples or hard-coded result values are used.",
+  "selected_models": [
+    "CEL-CNN"
+  ],
+  "input_files": {
+    "su": [
+      "/content/Experiment_1/su-001.jsonl",
+      "/content/Experiment_1/su-002.jsonl",
+      "/content/Experiment_1/su-003.jsonl"
+    ],
+    "pu": [
+      "/content/Experiment_1/pu-001.jsonl",
+      "/content/Experiment_1/pu-002.jsonl",
+      "/content/Experiment_1/pu-003.jsonl"
+    ]
+  },
+  "split": {
+    "train_samples": 234254,
+    "validation_samples": 50196,
+    "test_samples": 50196,
+    "order": "chronological"
+  },
+  "training_history": {
+    "CEL-CNN": [
+      {
+        "epoch": 1,
+        "train_loss": 0.28641430129721457,
+        "val_loss": 1.0003057396745552,
+        "val_f1": 0.4889605596739514
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.23481444703120363,
+        "val_loss": 0.39568735916322334,
+        "val_f1": 0.9586248953477555
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.21909118614631035,
+        "val_loss": 0.36574612107314325,
+        "val_f1": 0.9629754326174861
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.21501149718805498,
+        "val_loss": 0.3541325655330578,
+        "val_f1": 0.9638733884933616
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2123998244459699,
+        "val_loss": 0.34375537214982393,
+        "val_f1": 0.964255427262833
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.21064706448850118,
+        "val_loss": 0.3497191262198416,
+        "val_f1": 0.9633888734324606
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.20928137771610286,
+        "val_loss": 0.3424428690025824,
+        "val_f1": 0.9644702110643147
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.2082150154393563,
+        "val_loss": 0.3406633468782429,
+        "val_f1": 0.9642158444250716
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.20726636470302778,
+        "val_loss": 0.33635772546031284,
+        "val_f1": 0.9644876088871824
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.20657560724921725,
+        "val_loss": 0.342371162842324,
+        "val_f1": 0.9641136504014824
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.2059709652817501,
+        "val_loss": 0.3399373479787832,
+        "val_f1": 0.9643485749379849
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.2052428697851508,
+        "val_loss": 0.33579634092716565,
+        "val_f1": 0.9647437106001968
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.20489699927855662,
+        "val_loss": 0.33890231405215016,
+        "val_f1": 0.9639702424069732
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.2046205809710511,
+        "val_loss": 0.3396485987750526,
+        "val_f1": 0.9637169143763105
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.20419462799114454,
+        "val_loss": 0.33798397880006503,
+        "val_f1": 0.9643796531585752
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.20378448104429242,
+        "val_loss": 0.3340404120363148,
+        "val_f1": 0.9647162932042764
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.20357309532077633,
+        "val_loss": 0.33527988041541756,
+        "val_f1": 0.9642547266548007
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.20310616503058834,
+        "val_loss": 0.3398467342355829,
+        "val_f1": 0.9638399626735099
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.2030061074014941,
+        "val_loss": 0.3277438995732505,
+        "val_f1": 0.9641527161501375
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.19775003874862637,
+        "val_loss": 0.33011734661621717,
+        "val_f1": 0.9642298724454808
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.1968004341124837,
+        "val_loss": 0.3300006623625554,
+        "val_f1": 0.9637323122109221
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.19642624752512944,
+        "val_loss": 0.3311614485882519,
+        "val_f1": 0.9638041650941778
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.19614000469527565,
+        "val_loss": 0.3267438508083605,
+        "val_f1": 0.9639634386843414
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.19569625227289753,
+        "val_loss": 0.3258093413063485,
+        "val_f1": 0.9639399822993063
+      },
+      {
+        "epoch": 25,
+        "train_loss": 0.19552187274293065,
+        "val_loss": 0.3265037955502973,
+        "val_f1": 0.9640456528299817
+      },
+      {
+        "epoch": 26,
+        "train_loss": 0.19537939176834196,
+        "val_loss": 0.326446492010072,
+        "val_f1": 0.9639756750916643
+      },
+      {
+        "epoch": 27,
+        "train_loss": 0.19533851733995813,
+        "val_loss": 0.3314685865295096,
+        "val_f1": 0.9637197235396262
+      },
+      {
+        "epoch": 28,
+        "train_loss": 0.19516831178176758,
+        "val_loss": 0.3269781948393489,
+        "val_f1": 0.963886583014894
+      },
+      {
+        "epoch": 29,
+        "train_loss": 0.19499001700831917,
+        "val_loss": 0.32799086529853183,
+        "val_f1": 0.9638779878701391
+      },
+      {
+        "epoch": 30,
+        "train_loss": 0.19503468495617143,
+        "val_loss": 0.33194816261656296,
+        "val_f1": 0.9627646963829838
+      }
+    ]
+  },
+  "parameter_counts": {
+    "CEL-CNN": 47790
+  },
+  "test_metrics": {
+    "CEL-CNN": {
+      "accuracy": 0.9776356681807316,
+      "precision": 0.9732087866967768,
+      "recall": 0.9460322438099582,
+      "f1": 0.9594281046932712,
+      "pd": 0.9449774503321515,
+      "pfa": 0.010163956683585992,
+      "per_channel_pd": [
+        0.9424902595620919,
+        0.9539827333441928,
+        0.9606637984019668,
+        0.9566995643282653,
+        0.9323613766730402,
+        0.9004641567818463,
+        0.9565361645653616,
+        0.9456066945606695,
+        0.9659436161944464,
+        0.935026138909634
+      ],
+      "per_channel_pfa": [
+        0.010633972414224502,
+        0.008676617965082546,
+        0.012446205764884363,
+        0.008164522837556806,
+        0.01134310912761662,
+        0.008505782895078057,
+        0.009337812446620736,
+        0.010871360158529202,
+        0.013400660322392698,
+        0.008259522903874368
+      ]
+    }
+  },
+  "snr_trend": {
+    "finite_snr_positive_test_channels": 124509,
+    "all_positive_test_channels": 140306,
+    "coverage": 0.8874103744672359,
+    "aggregation": "maximum finite per-channel SNR across the three SUs",
+    "bin_centers_db": [
+      11.308042526245117,
+      16.786447525024414,
+      19.067195892333984,
+      22.226343154907227,
+      24.596603393554688,
+      29.163503646850586,
+      32.96478271484375,
+      37.154258728027344
+    ],
+    "positive_counts": [
+      15564,
+      15563,
+      15564,
+      15563,
+      15564,
+      15563,
+      15564,
+      15564
+    ],
+    "pd": {
+      "CEL-CNN": [
+        0.9829735286558725,
+        0.9908757951551758,
+        0.9934464148033925,
+        0.9989719205808649,
+        0.9984579799537394,
+        0.998779155689777,
+        0.9985864816242611,
+        0.9874068362888717
+      ]
+    },
+    "interpretation": "Conditional trend over occupied channels with finite logged SNR. The hardware logger may omit SNR for channels below its detector threshold, so this is not a controlled or uncensored SNR sweep."
+  },
+  "snr_conditioned_roc": {
+    "eligible_test_channels": 129087,
+    "all_test_channels": 501960,
+    "coverage": 0.2571659096342338,
+    "snr_aggregation": "maximum finite per-channel SNR across the three SUs",
+    "grouping": "three quantile bins over finite test SNR measurements",
+    "groups": [
+      {
+        "snr_min_db": 2.7837867736816406,
+        "snr_max_db": 19.64263343811035,
+        "test_channels": 43029,
+        "positive_channels": 41920,
+        "negative_channels": 1109,
+        "models": {
+          "CEL-CNN": {
+            "auc": 0.6036705558786886
+          }
+        }
+      },
+      {
+        "snr_min_db": 19.643442153930664,
+        "snr_max_db": 28.819271087646484,
+        "test_channels": 43029,
+        "positive_channels": 41947,
+        "negative_channels": 1082,
+        "models": {
+          "CEL-CNN": {
+            "auc": 0.6333374123591485
+          }
+        }
+      },
+      {
+        "snr_min_db": 28.819293975830078,
+        "snr_max_db": 56.159664154052734,
+        "test_channels": 43029,
+        "positive_channels": 40642,
+        "negative_channels": 2387,
+        "models": {
+          "CEL-CNN": {
+            "auc": 0.8360402881881537
+          }
+        }
+      }
+    ],
+    "interpretation": "ROC is conditional on channels with finite logged SNR. If the hardware logger records SNR only after local detection, these curves are censored and must not be interpreted as an uncensored SNR sweep."
+  },
+  "settings": {
+    "epochs": 30,
+    "batch_size": 128,
+    "seed": 42,
+    "assumptions": [
+      "The three SU streams describe the same experiment and can be timestamp-aligned; PU event logs provide ground-truth labels.",
+      "The experiment has three SUs and ten channels, with SU locations taken from training.config.SU_LOCATIONS.",
+      "Checkpoints are selected by validation F1; final metrics use the held-out test split.",
+      "The existing feature adapter substitutes -30 dB for null SNR input features before normalization; this sentinel is not a measured SNR and is excluded from the SNR plot.",
+      "The SNR trend aggregates by maximum finite logged per-channel SNR across SUs and excludes channels with no finite SNR value.",
+      "CEL-CNN uses one local model per SU, global PU labels, channel-aligned grouped branches, shared-stem averaging, channel-branch averaging, and probability-mean fusion. Paper-style majority-vote metrics are reported separately.",
+      "CNN input is a 32-by-10 grid obtained by averaging adjacent Welch PSD bins; cached CNN grids use float16 to limit memory."
+    ],
+    "snr_binning": "Up to eight quantile bins over eligible positive test examples; each x-value is the bin median and counts are in snr_trend.",
+    "snr_roc_binning": "Three quantile groups from all finite test-channel SNR values; an ROC/AUC is emitted for a group only if it includes positive and negative ground-truth channels.",
+    "snr_plot": "finite logged values only; not an uncensored controlled SNR sweep"
+  },
+  "cel_majority_vote_metrics": {
+    "accuracy": 0.9769164873695115,
+    "precision": 0.9722419928825623,
+    "recall": 0.9443787150941514,
+    "f1": 0.9581078198495251,
+    "pd": 0.9432692571668339,
+    "pfa": 0.010516418420938192,
+    "per_channel_pd": [
+      0.9406244855402514,
+      0.953738393875224,
+      0.9585405375202548,
+      0.9540321863608073,
+      0.9294933078393881,
+      0.8951349492865739,
+      0.9550763105507631,
+      0.944957437599192,
+      0.9663675545820674,
+      0.9347274085138163
+    ],
+    "per_channel_pfa": [
+      0.010571419635317299,
+      0.008729363363046574,
+      0.012570048608316047,
+      0.00844694343885594,
+      0.011821272978429498,
+      0.008687308749546185,
+      0.009594032910095087,
+      0.011421808774150933,
+      0.01492661543156785,
+      0.008395370320056512
+    ]
+  }
+}

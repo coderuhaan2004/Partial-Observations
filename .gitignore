@@ -1,4 +1,8 @@
 data/
 src/__pycache__/
 dataset/
+src/training.zip
 PartialObservation
+.venv
+src/MATLAB-simulation-experiment
+src/training/Comparisons
