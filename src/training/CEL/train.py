@@ -191,6 +191,8 @@ def train_cel_models(train_loader, val_loader, train_labels, cfg):
 
         ## Aggregate weights after each epoch
         aggregate_cel_models(models)
+        for model in models:
+            model.eval()
         scores, _, labels, val_loss = _collect_predictions(
             models, val_loader, device, criterion
         )

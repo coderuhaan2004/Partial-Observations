@@ -66,6 +66,13 @@ class JsonlFrameIndex:
     def __len__(self):
         return len(self.offsets)
 
+    def __getstate__(self):
+        # Open handles cannot be pickled; DataLoader workers started with
+        # spawn/forkserver (the Python 3.14 default) reopen the file in read().
+        state = self.__dict__.copy()
+        state["_handles"] = {}
+        return state
+
     def read(self, index):
         process_id = os.getpid()
         file = self._handles.get(process_id)

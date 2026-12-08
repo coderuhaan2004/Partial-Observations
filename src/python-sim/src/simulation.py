@@ -1,5 +1,6 @@
 """Procedural IQ and hardware-format dataset generation."""
 
+from bisect import bisect_right
 from datetime import datetime, timedelta, timezone
 import json
 import math
@@ -19,14 +20,12 @@ def _validate_config(config: SimulationConfig) -> None:
     ):
         raise ValueError("Sample rate and frame size must be positive")
     if (
-        not math.isfinite(config.frame_rate_hz)
-        or config.frame_rate_hz <= 0
-        or config.channel_count <= 0
+        config.channel_count <= 0
         or config.channel_spacing_hz <= 0
         or config.channel_bandwidth_hz <= 0
         or config.channel_bandwidth_hz > config.channel_spacing_hz
     ):
-        raise ValueError("Frame rate and a valid positive channel plan are required")
+        raise ValueError("A valid positive channel plan is required")
     occupied_bandwidth_hz = (
         max(abs(offset) for offset in config.channel_offsets_hz)
         + config.channel_bandwidth_hz / 2
@@ -37,6 +36,12 @@ def _validate_config(config: SimulationConfig) -> None:
         raise ValueError("PU positions and IDs must have the same length")
     if len(config.su_positions_m) != len(config.su_ids):
         raise ValueError("SU positions and IDs must have the same length")
+    if len(config.su_frame_rates_hz) != len(config.su_ids):
+        raise ValueError("Configure one frame rate per SU")
+    if any(
+        not math.isfinite(rate) or rate <= 0 for rate in config.su_frame_rates_hz
+    ):
+        raise ValueError("SU frame rates must be positive")
     if len(config.tx_hardware_gain_db) != len(config.pu_ids):
         raise ValueError("Configure one TX gain per PU")
     if config.maximum_channels_per_pu < 0:
@@ -49,10 +54,30 @@ def _validate_config(config: SimulationConfig) -> None:
         raise ValueError("Path-loss exponent and reference distance must be positive")
     if config.path_loss_beta <= 0 or config.noise_rms_counts < 0:
         raise ValueError("Path-loss beta must be positive and noise cannot be negative")
-    if config.shadow_sigma_db < 0 or config.oscillator_error_std_hz < 0:
+    if (
+        config.shadow_sigma_db < 0
+        or config.pu_oscillator_error_std_hz < 0
+        or config.su_oscillator_error_std_hz < 0
+    ):
         raise ValueError(
             "Shadowing and oscillator frequency deviations cannot be negative"
         )
+    if (
+        config.frame_interval_jitter_s < 0
+        or config.su_timestamp_lag_s < 0
+        or config.pu_tx_start_latency_s < 0
+        or config.pu_tx_start_latency_std_s < 0
+    ):
+        raise ValueError("Timing jitter, lags, and latencies cannot be negative")
+    if config.fading_k_factor_db is not None and config.fading_coherence_time_s <= 0:
+        raise ValueError("Fading coherence time must be positive")
+    if config.adc_full_scale_counts <= 0:
+        raise ValueError("ADC full scale must be positive")
+    for su_index, pu_index, loss_db in config.obstructed_links_db:
+        if not (0 <= su_index < len(config.su_ids) and 0 <= pu_index < len(config.pu_ids)):
+            raise ValueError("Obstructed links must name existing SU and PU indices")
+        if loss_db < 0:
+            raise ValueError("Obstruction loss cannot be negative")
 
 
 def calculate_link_gains(
@@ -66,6 +91,8 @@ def calculate_link_gains(
         config.reference_distance_m,
     )
     shadow_db = rng.normal(0.0, config.shadow_sigma_db, distances.shape)
+    for su_index, pu_index, loss_db in config.obstructed_links_db:
+        shadow_db[su_index, pu_index] += loss_db
     power_gain = (
         config.path_loss_beta
         * (config.reference_distance_m / distances) ** config.path_loss_exponent
@@ -75,24 +102,70 @@ def calculate_link_gains(
     return np.sqrt(power_gain) * np.exp(1j * phase), distances
 
 
+class RicianFading:
+    """Unit-power Rician gains that evolve as a first-order Gauss-Markov process.
+
+    Each entry is one PU-to-SU link on one channel, so fading is slow in time
+    and independent across the 1 MHz-spaced channels.
+    """
+
+    def __init__(self, shape, k_factor_db, coherence_time_s, rng):
+        k_factor = 10 ** (k_factor_db / 10)
+        self._rng = rng
+        self._coherence_time_s = coherence_time_s
+        self._los = np.sqrt(k_factor / (k_factor + 1)) * np.exp(
+            1j * rng.uniform(0.0, 2 * np.pi, shape)
+        )
+        self._scatter_scale = np.sqrt(1 / (k_factor + 1))
+        self._scatter = self._complex_normal(shape)
+
+    def _complex_normal(self, shape):
+        return (
+            self._rng.normal(0.0, np.sqrt(0.5), shape)
+            + 1j * self._rng.normal(0.0, np.sqrt(0.5), shape)
+        )
+
+    def step(self, elapsed_since_last_s):
+        """Advance the process and return the current complex gains."""
+        correlation = np.exp(-max(elapsed_since_last_s, 0.0) / self._coherence_time_s)
+        self._scatter = (
+            correlation * self._scatter
+            + np.sqrt(1 - correlation**2) * self._complex_normal(self._scatter.shape)
+        )
+        return self._los + self._scatter_scale * self._scatter
+
+
+def _format_pu_timestamp(timestamp: datetime, whole_seconds: bool) -> str:
+    # primary-user.py uses time.strftime("%Y-%m-%dT%H:%M:%S%z", time.gmtime()).
+    if whole_seconds:
+        return timestamp.strftime("%Y-%m-%dT%H:%M:%S+0000")
+    return timestamp.isoformat(timespec="milliseconds")
+
+
 def _make_pu_schedules(
     duration_s: float,
     config: SimulationConfig,
     start_time: datetime,
     rng: np.random.Generator,
 ) -> list[dict]:
+    """Create logged PU events and the true on-air occupancy behind them.
+
+    As in primary-user.py, an event is logged first and the transmission
+    starts only after the SDR is reconfigured. The next event is logged when
+    the transmission ends. While the SDR is being reconfigured the PU is
+    silent.
+    """
     schedules = []
     for pu_id in config.pu_ids:
         events = []
-        starts_s = []
+        segment_starts_s = []
+        segment_states = []
+        idle = np.zeros(config.channel_count, dtype=bool)
         elapsed_s = 0.0
         while elapsed_s < duration_s:
-            event_duration_s = min(
-                rng.uniform(
-                    config.minimum_event_duration_s,
-                    config.maximum_event_duration_s,
-                ),
-                duration_s - elapsed_s,
+            event_duration_s = rng.uniform(
+                config.minimum_event_duration_s,
+                config.maximum_event_duration_s,
             )
             active_count = int(
                 rng.integers(
@@ -106,22 +179,40 @@ def _make_pu_schedules(
                     config.channel_count, active_count, replace=False
                 )
             )
-            occupancy = [
-                channel in active_channels for channel in range(config.channel_count)
-            ]
-            event_time = start_time + timedelta(seconds=elapsed_s)
+            occupancy = np.zeros(config.channel_count, dtype=bool)
+            occupancy[active_channels] = True
+            start_latency_s = (
+                max(
+                    0.0,
+                    rng.normal(
+                        config.pu_tx_start_latency_s,
+                        config.pu_tx_start_latency_std_s,
+                    ),
+                )
+                if active_channels
+                else 0.0
+            )
             events.append(
                 {
-                    "timestamp": event_time.isoformat(timespec="milliseconds"),
-                    "channel_occupation": occupancy,
+                    "timestamp": _format_pu_timestamp(
+                        start_time + timedelta(seconds=elapsed_s),
+                        config.pu_log_whole_seconds,
+                    ),
+                    "channel_occupation": occupancy.tolist(),
                     "channel_indices": active_channels,
                     "duration_s": float(event_duration_s),
                 }
             )
-            starts_s.append(elapsed_s)
-            elapsed_s += event_duration_s
+            segment_starts_s.extend([elapsed_s, elapsed_s + start_latency_s])
+            segment_states.extend([idle, occupancy])
+            elapsed_s += start_latency_s + event_duration_s
         schedules.append(
-            {"pu_id": pu_id, "events": events, "starts_s": np.asarray(starts_s)}
+            {
+                "pu_id": pu_id,
+                "events": events,
+                "segment_starts_s": segment_starts_s,
+                "segment_states": segment_states,
+            }
         )
     return schedules
 
@@ -134,20 +225,30 @@ def _write_jsonl(path: Path, records: list[dict]) -> None:
             )
 
 
-def _current_pu_states(
-    schedules: list[dict], event_indices: list[int], elapsed_s: float
-) -> list[np.ndarray]:
+def _pu_states_at(schedules: list[dict], elapsed_s: float) -> list[np.ndarray]:
+    """Return each PU's true on-air channel occupancy at a capture time."""
     states = []
-    for schedule_index, schedule in enumerate(schedules):
-        starts_s = schedule["starts_s"]
-        while (
-            event_indices[schedule_index] + 1 < len(starts_s)
-            and starts_s[event_indices[schedule_index] + 1] <= elapsed_s
-        ):
-            event_indices[schedule_index] += 1
-        event = schedule["events"][event_indices[schedule_index]]
-        states.append(np.asarray(event["channel_occupation"], dtype=bool))
+    for schedule in schedules:
+        index = max(bisect_right(schedule["segment_starts_s"], elapsed_s) - 1, 0)
+        states.append(schedule["segment_states"][index])
     return states
+
+
+def _su_capture_times(
+    duration_s: float,
+    frame_rate_hz: float,
+    jitter_s: float,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Return jittered capture times, in seconds, for one SU stream."""
+    nominal_interval_s = 1 / frame_rate_hz
+    expected_count = int(duration_s * frame_rate_hz * 1.2) + 2
+    intervals = np.maximum(
+        rng.normal(nominal_interval_s, jitter_s, expected_count),
+        0.1 * nominal_interval_s,
+    )
+    capture_times = np.concatenate(([0.0], np.cumsum(intervals)))
+    return capture_times[capture_times < duration_s]
 
 
 def _make_received_frame(
@@ -159,7 +260,13 @@ def _make_received_frame(
     oscillator_errors_hz: np.ndarray,
     config: SimulationConfig,
     rng: np.random.Generator,
+    channel_gains: np.ndarray | None = None,
 ) -> tuple[np.ndarray, list[bool], list[bool], list[float | None]]:
+    """Synthesize one SU frame.
+
+    ``oscillator_errors_hz`` holds each PU's frequency error relative to this
+    SU. ``channel_gains`` optionally holds per-PU, per-channel fading gains.
+    """
     sample_index = np.arange(config.frame_size, dtype=np.float64)
     sample_time = sample_index / config.sample_rate_hz
     channel_offsets = np.asarray(config.channel_offsets_hz)
@@ -167,6 +274,7 @@ def _make_received_frame(
         rng.normal(0.0, config.noise_rms_counts / np.sqrt(2), config.frame_size)
         + 1j
         * rng.normal(0.0, config.noise_rms_counts / np.sqrt(2), config.frame_size)
+        + config.rx_dc_offset_counts
     )
     global_occupancy = np.zeros(config.channel_count, dtype=bool)
     rx_calibration_gain = 10 ** (config.rx_calibration_gain_db / 20)
@@ -190,14 +298,23 @@ def _make_received_frame(
             + base_phase[active_channels, None]
             + phases[pu_index, active_channels, None]
         )
-        tone_sum = np.exp(1j * channel_phase).sum(axis=0)
+        tone_gains = (
+            np.ones(active_channels.size)
+            if channel_gains is None
+            else channel_gains[pu_index, active_channels]
+        )
+        tone_sum = (tone_gains[:, None] * np.exp(1j * channel_phase)).sum(axis=0)
         tx_waveform = (
             config.tx_peak_amplitude * tone_sum / active_channels.size
         )
         rx += pu_gain * tx_waveform
 
     iq = np.column_stack((rx.real, rx.imag))
-    iq = np.clip(np.rint(iq), -32768, 32767).astype(np.int16)
+    iq = np.clip(
+        np.rint(iq),
+        -config.adc_full_scale_counts - 1,
+        config.adc_full_scale_counts,
+    ).astype(np.int16)
     local_occupancy, snr_db = _detect_channels(iq, config)
     return iq, global_occupancy.tolist(), local_occupancy, snr_db
 
@@ -257,13 +374,13 @@ def run_simulation(
     seed: int = 0,
     config: SimulationConfig = DEFAULT_CONFIG,
 ) -> int:
-    """Generate PU event logs and SU IQ-frame JSONL datasets."""
+    """Generate PU event logs and SU IQ-frame JSONL datasets.
+
+    Returns the number of frames written by the first SU.
+    """
     _validate_config(config)
     if not math.isfinite(duration_s) or duration_s <= 0:
         raise ValueError("Duration must be a positive finite number")
-    frame_count = int(duration_s * config.frame_rate_hz)
-    if frame_count < 1:
-        raise ValueError("Duration must include at least one SU frame")
 
     rng = np.random.default_rng(seed)
     output_path = Path(output_dir)
@@ -277,19 +394,47 @@ def run_simulation(
     phases = rng.uniform(
         0.0, 2 * np.pi, (len(config.pu_ids), config.channel_count)
     )
-    oscillator_errors_hz = rng.normal(
-        0.0, config.oscillator_error_std_hz, len(config.pu_ids)
+    pu_frequency_errors_hz = rng.normal(
+        0.0, config.pu_oscillator_error_std_hz, len(config.pu_ids)
     )
-    progress_step = max(1, frame_count // 10)
+    su_frequency_errors_hz = rng.normal(
+        0.0, config.su_oscillator_error_std_hz, len(config.su_ids)
+    )
+    frame_counts = []
     for su_index, su_id in enumerate(config.su_ids):
-        event_indices = [0] * len(schedules)
+        capture_times_s = _su_capture_times(
+            duration_s,
+            config.su_frame_rates_hz[su_index],
+            config.frame_interval_jitter_s,
+            rng,
+        )
+        if capture_times_s.size < 1:
+            raise ValueError("Duration must include at least one SU frame")
+        fading = (
+            RicianFading(
+                (len(config.pu_ids), config.channel_count),
+                config.fading_k_factor_db,
+                config.fading_coherence_time_s,
+                rng,
+            )
+            if config.fading_k_factor_db is not None
+            else None
+        )
+        oscillator_errors_hz = pu_frequency_errors_hz - su_frequency_errors_hz[su_index]
+        progress_step = max(1, capture_times_s.size // 10)
         output_file = output_path / f"{su_id}.jsonl"
+        previous_capture_s = 0.0
         with output_file.open("w", encoding="utf-8") as frame_file:
-            for frame_id in range(frame_count):
-                elapsed_s = frame_id / config.frame_rate_hz
-                states = _current_pu_states(schedules, event_indices, elapsed_s)
-                iq, channels, local_channels, snr_db = _make_received_frame(
-                    elapsed_s,
+            for frame_id, capture_s in enumerate(capture_times_s):
+                states = _pu_states_at(schedules, capture_s)
+                channel_gains = (
+                    fading.step(capture_s - previous_capture_s)
+                    if fading is not None
+                    else None
+                )
+                previous_capture_s = capture_s
+                iq, true_channels, local_channels, snr_db = _make_received_frame(
+                    capture_s,
                     su_index,
                     states,
                     link_gains,
@@ -297,30 +442,46 @@ def run_simulation(
                     oscillator_errors_hz,
                     config,
                     rng,
+                    channel_gains=channel_gains,
                 )
-                timestamp = start_time + timedelta(seconds=elapsed_s)
+                timestamp = start_time + timedelta(
+                    seconds=capture_s + config.su_timestamp_lag_s
+                )
                 record = {
-                    "timestamp": timestamp.isoformat(timespec="milliseconds"),
+                    "timestamp": timestamp.isoformat(timespec="microseconds"),
                     "frame_id": frame_id,
                     "iq": iq.tolist(),
-                    "channels": channels,
+                    # Hardware writers store the local detector in both fields.
+                    "channels": local_channels,
                     "local_channels": local_channels,
                     "snr_db": snr_db,
+                    # Simulation-only physical occupancy at capture time; the
+                    # training loaders ignore it and label frames from PU logs.
+                    "true_channels": true_channels,
                 }
                 frame_file.write(
                     json.dumps(record, separators=(",", ":"), allow_nan=False) + "\n"
                 )
-                if (frame_id + 1) % progress_step == 0 or frame_id + 1 == frame_count:
+                frame_count = frame_id + 1
+                if frame_count % progress_step == 0 or frame_count == capture_times_s.size:
                     print(
-                        f"{su_id}: wrote {frame_id + 1:,}/{frame_count:,} frames"
+                        f"{su_id}: wrote {frame_count:,}/{capture_times_s.size:,} frames"
                     )
+        frame_counts.append(int(capture_times_s.size))
 
         print(
             f"{su_id} link distances (m): "
             + ", ".join(f"{distance:.2f}" for distance in distances[su_index])
         )
-    print(f"Generated {frame_count:,} frames per SU and {len(schedules)} PU logs.")
-    return frame_count
+    print(
+        "Generated "
+        + ", ".join(
+            f"{count:,} {su_id} frames"
+            for su_id, count in zip(config.su_ids, frame_counts)
+        )
+        + f" and {len(schedules)} PU logs."
+    )
+    return frame_counts[0]
 
 
 if __name__ == "__main__":

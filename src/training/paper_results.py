@@ -14,6 +14,7 @@ import torch.nn as nn
 from sklearn.metrics import auc, f1_score, precision_score, recall_score, roc_curve
 from torch.utils.data import DataLoader, Subset
 
+from training.CEL.cnn_models import DecoupledCNN
 from training.CEL.train import (
     evaluate_cel_models,
     make_cel_loaders,
@@ -22,16 +23,53 @@ from training.CEL.train import (
 from training.ConcatMLP.model import ConcatMLP
 from training.config import CFG, SU_LOCATIONS
 from training.dataloaders import JsonlFrameIndex, SpectrumDataset
+from training.evaluation import evaluate_prediction_file, fuse_local_decisions
 from training.GNN.graph import STGNN
+from training.spectral_train import (
+    SPECTRAL_MODEL_VARIANTS,
+    build_spectral_model,
+    fit_spectral_model,
+    predict_spectral_scores,
+)
 
 
-MODEL_NAMES = ("STGNN", "ConcatMLP", "CEL-CNN")
+MODEL_NAMES = ("STGNN", "ConcatMLP", "CEL-CNN") + tuple(SPECTRAL_MODEL_VARIANTS)
 
 METHOD_COLORS = {
     "STGNN": "red",
     "ConcatMLP": "deepskyblue",
     "CEL-CNN": "darkorange",
+    "SpectralGNN": "forestgreen",
+    "SpectralGNN-MeanFusion": "mediumpurple",
+    "SpectralGNN-NoSUDropout": "olive",
+    "SpectralConcatMLP": "teal",
+    "ED-OR": "dimgray",
+    "ED-Majority": "silver",
 }
+
+CHECKPOINT_FILES = {
+    "STGNN": "stgnn_best.pt",
+    "ConcatMLP": "concat_mlp_best.pt",
+    "CEL-CNN": "cel_cnn_best.pt",
+    **{
+        name: variant["checkpoint"]
+        for name, variant in SPECTRAL_MODEL_VARIANTS.items()
+    },
+}
+
+# Which SUs report in each robustness scenario (SU1, SU2, SU3).
+SU_SCENARIOS = (
+    ("all SUs", (True, True, True)),
+    ("without SU1", (False, True, True)),
+    ("without SU2", (True, False, True)),
+    ("without SU3", (True, True, False)),
+    ("only SU1", (True, False, False)),
+    ("only SU2", (False, True, False)),
+    ("only SU3", (False, False, True)),
+)
+
+# Columns of the handcrafted node features holding the SU detector decisions.
+LOCAL_DETECTION_FEATURES = slice(20, 30)
 
 
 def _resolve_files(data_dir, prefix, supplied_files, suffixes):
@@ -221,6 +259,8 @@ def _fit_model(model, train_loader, val_loader, train_labels, cfg, name):
     best_state = copy.deepcopy(model.state_dict())
     for epoch in range(1, cfg["n_epochs"] + 1):
         train_loss = _train_epoch(model, train_loader, optimizer, criterion, device)
+        # Validate in inference mode: STGNN and ConcatMLP use Dropout/BatchNorm.
+        model.eval()
         logits, labels, val_loss = _collect_logits(
             val_loader,
             lambda x, e: _model_forward(model, x, e),
@@ -294,7 +334,7 @@ def _plot_test_metrics_comparison(test_metrics, parameter_counts, output_path):
     )
     methods = tuple(test_metrics)
     positions = np.arange(len(metric_names))
-    width = 0.36
+    width = 0.8 / len(methods)
     fig, axis = plt.subplots(figsize=(11, 5.5))
     for model_index, method in enumerate(methods):
         values = [
@@ -338,7 +378,7 @@ def _plot_per_channel_rate(test_metrics, rate_name, title, output_path):
     methods = tuple(test_metrics)
     channel_count = len(test_metrics[methods[0]][rate_name])
     channels = np.arange(channel_count)
-    width = 0.36
+    width = 0.8 / len(methods)
     fig, axis = plt.subplots(figsize=(11, 5.5))
     for model_index, method in enumerate(methods):
         raw_values = test_metrics[method][rate_name]
@@ -607,6 +647,120 @@ def _snr_trend(snr_db, labels, scores_by_method, output_path):
     }
 
 
+def _sigmoid(logits):
+    return 1.0 / (1.0 + np.exp(-np.clip(logits, -80, 80)))
+
+
+def _load_checkpoint(pretrained_dir, name):
+    """Return saved best weights for a model, or None when it must be trained."""
+    if pretrained_dir is None:
+        return None
+    path = Path(pretrained_dir) / CHECKPOINT_FILES[name]
+    if not path.is_file():
+        return None
+    print(f"[{name}] loading {path}; training skipped")
+    return torch.load(path, map_location="cpu")
+
+
+def _fit_or_load(name, model, fit, pretrained_dir, device):
+    """Train with fit(model), or load the checkpoint found in pretrained_dir."""
+    state = _load_checkpoint(pretrained_dir, name)
+    if state is None:
+        return fit(model)
+    model.load_state_dict(state)
+    return model.to(device), [], state
+
+
+def _masked_feature_forward(model, su_available):
+    """STGNN/ConcatMLP cannot mask nodes, so a missing SU reports zero features."""
+    keep = torch.tensor(su_available, dtype=torch.float32)
+    return lambda features, edge_weights: _model_forward(
+        model, features * keep.to(features.device)[None, :, None], edge_weights
+    )
+
+
+@torch.no_grad()
+def _cel_probabilities_per_su(models, loader, device):
+    """Return each SU model's probabilities, shaped (N, n_su, n_ch)."""
+    for model in models:
+        model.eval()
+    probabilities = []
+    for spectra, _ in loader:
+        spectra = spectra.to(device=device, dtype=torch.float32)
+        probabilities.append(torch.stack(
+            [
+                torch.sigmoid(model(spectra[:, node].unsqueeze(1)))
+                for node, model in enumerate(models)
+            ],
+            dim=1,
+        ).cpu().numpy())
+    return np.concatenate(probabilities)
+
+
+def _rates(scores, labels):
+    metrics = _classification_metrics(scores, labels)
+    return {key: metrics[key] for key in ("f1", "pd", "pfa")}
+
+
+def _plot_su_scenarios(scenario_metrics, output_path):
+    methods = list(next(iter(scenario_metrics.values())))
+    scenarios = list(scenario_metrics)
+    positions = np.arange(len(scenarios))
+    width = 0.8 / len(methods)
+    fig, axis = plt.subplots(figsize=(max(11, 1.8 * len(scenarios)), 5.5))
+    for model_index, method in enumerate(methods):
+        values = [
+            scenario_metrics[scenario][method]["f1"] or 0.0
+            for scenario in scenarios
+        ]
+        axis.bar(
+            positions + (model_index - (len(methods) - 1) / 2) * width,
+            values,
+            width,
+            label=method,
+            color=METHOD_COLORS.get(method, "gray"),
+        )
+    axis.set_xticks(positions, scenarios)
+    axis.set_ylabel("Test F1")
+    axis.set_title("Sensing with failed or isolated SUs")
+    axis.set_ylim(0, 1.05)
+    axis.grid(axis="y", alpha=0.3)
+    axis.legend(fontsize="small", ncol=2)
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=200)
+    plt.close(fig)
+
+
+def _plot_pd_at_fixed_pfa(extended_metrics, output_path):
+    models = extended_metrics["models"]
+    names = list(models)
+    targets = list(next(iter(models.values()))["pd_at_pfa_from_test_roc"])
+    positions = np.arange(len(targets))
+    width = 0.8 / len(names)
+    fig, axis = plt.subplots(figsize=(9, 5))
+    for model_index, name in enumerate(names):
+        values = [models[name]["pd_at_pfa_from_test_roc"][key] for key in targets]
+        axis.bar(
+            positions + (model_index - (len(names) - 1) / 2) * width,
+            values,
+            width,
+            label=name,
+            color=METHOD_COLORS.get(name, "gray"),
+        )
+    axis.set_xticks(
+        positions,
+        [f"PFA = {float(key.rsplit('_', 1)[1]):.0%}" for key in targets],
+    )
+    axis.set_ylabel("Probability of detection")
+    axis.set_title("Test PD at a fixed false-alarm rate")
+    axis.set_ylim(0, 1.05)
+    axis.grid(axis="y", alpha=0.3)
+    axis.legend(fontsize="small")
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=200)
+    plt.close(fig)
+
+
 def run_comparison(
     data_dir,
     output_dir,
@@ -614,6 +768,7 @@ def run_comparison(
     pu_files=None,
     overrides=None,
     models=None,
+    pretrained_dir=None,
 ):
     data_dir = Path(data_dir)
     output_dir = Path(output_dir)
@@ -650,11 +805,15 @@ def run_comparison(
 
     su_indexes = [JsonlFrameIndex(path) for path in su_paths]
     pu_logs = [_load_pu_log(path) for path in pu_paths]
+    spectral_models = [
+        name for name in selected_models if name in SPECTRAL_MODEL_VARIANTS
+    ]
+    uses_psd_grid = "CEL-CNN" in selected_models or bool(spectral_models)
     dataset = SpectrumDataset(
         su_indexes,
         pu_logs,
         SU_LOCATIONS,
-        include_cnn_features=True,
+        include_cnn_features=uses_psd_grid,
     )
     print(f"Aligned dataset: {len(dataset):,} samples")
     print(
@@ -670,12 +829,18 @@ def run_comparison(
     if min(n_train, n_val, n_test) < 1:
         raise ValueError("The aligned dataset is too small for train/val/test")
     train_labels = dataset.labels[:n_train]
+    # Copy: DataLoader workers started with spawn/forkserver move the dataset
+    # tensors to shared memory, which would invalidate a NumPy view.
+    test_labels = dataset.labels[n_train + n_val:].numpy().copy()
+    su_locations = [SU_LOCATIONS[name] for name in ("su1", "su2", "su3")]
 
     histories = {}
     states = {}
     parameter_counts = {}
     scores_by_method = {}
-    test_labels = None
+    val_scores_by_method = {}
+    # scenario name -> model name -> test scores with some SUs unavailable
+    scenario_scores = {scenario: {} for scenario, _ in SU_SCENARIOS}
     baseline_models = {"STGNN", "ConcatMLP"}
     if baseline_models.intersection(selected_models):
         (
@@ -693,99 +858,107 @@ def run_comparison(
         ):
             raise RuntimeError("Baseline data split does not match configured split")
 
-        if "STGNN" in selected_models:
-            torch.manual_seed(cfg["seed"])
-            stgnn, stgnn_history, stgnn_state = _fit_model(
-                STGNN(
-                    input_dim=cfg["input_dim"],
-                    latent_dim=cfg["latent_dim"],
-                    n_su=cfg["n_su"],
-                    n_ch=cfg["n_ch"],
-                    n_rounds=cfg["n_rounds"],
+        baseline_builders = {
+            "STGNN": lambda: STGNN(
+                input_dim=cfg["input_dim"],
+                latent_dim=cfg["latent_dim"],
+                n_su=cfg["n_su"],
+                n_ch=cfg["n_ch"],
+                n_rounds=cfg["n_rounds"],
+            ),
+            "ConcatMLP": lambda: ConcatMLP(
+                input_dim=cfg["input_dim"],
+                n_su=cfg["n_su"],
+                n_ch=cfg["n_ch"],
+            ),
+        }
+        for seed_offset, name in enumerate(("STGNN", "ConcatMLP")):
+            if name not in selected_models:
+                continue
+            torch.manual_seed(cfg["seed"] + seed_offset)
+            model, history, state = _fit_or_load(
+                name,
+                baseline_builders[name](),
+                lambda model, name=name: _fit_model(
+                    model, train_loader, val_loader, train_labels, cfg, name
                 ),
-                train_loader,
-                val_loader,
-                train_labels,
-                cfg,
-                "STGNN",
-            )
-            stgnn_logits, test_labels, _ = _collect_logits(
-                test_loader, lambda x, e: _model_forward(stgnn, x, e), device
-            )
-            scores_by_method["STGNN"] = 1.0 / (
-                1.0 + np.exp(-np.clip(stgnn_logits, -80, 80))
-            )
-            histories["STGNN"] = stgnn_history
-            states["stgnn_best.pt"] = stgnn_state
-            parameter_counts["STGNN"] = sum(
-                parameter.numel() for parameter in stgnn.parameters()
-            )
-
-        if "ConcatMLP" in selected_models:
-            torch.manual_seed(cfg["seed"] + 1)
-            concat_mlp, concat_history, concat_state = _fit_model(
-                ConcatMLP(
-                    input_dim=cfg["input_dim"],
-                    n_su=cfg["n_su"],
-                    n_ch=cfg["n_ch"],
-                ),
-                train_loader,
-                val_loader,
-                train_labels,
-                cfg,
-                "ConcatMLP",
-            )
-            concat_logits, concat_labels, _ = _collect_logits(
-                test_loader,
-                lambda x, e: _model_forward(concat_mlp, x, e),
+                pretrained_dir,
                 device,
             )
-            if test_labels is None:
-                test_labels = concat_labels
-            elif not np.array_equal(test_labels, concat_labels):
-                raise RuntimeError("Selected model test samples do not match")
-            scores_by_method["ConcatMLP"] = 1.0 / (
-                1.0 + np.exp(-np.clip(concat_logits, -80, 80))
+            model.eval()
+            logits, labels, _ = _collect_logits(
+                test_loader, lambda x, e: _model_forward(model, x, e), device
             )
-            histories["ConcatMLP"] = concat_history
-            states["concat_mlp_best.pt"] = concat_state
-            parameter_counts["ConcatMLP"] = sum(
-                parameter.numel() for parameter in concat_mlp.parameters()
+            if not np.array_equal(labels, test_labels):
+                raise RuntimeError("Selected model test samples do not match")
+            val_logits, _, _ = _collect_logits(
+                val_loader, lambda x, e: _model_forward(model, x, e), device
+            )
+            scores_by_method[name] = _sigmoid(logits)
+            val_scores_by_method[name] = _sigmoid(val_logits)
+            for scenario, su_available in SU_SCENARIOS:
+                scenario_logits, _, _ = _collect_logits(
+                    test_loader, _masked_feature_forward(model, su_available), device
+                )
+                scenario_scores[scenario][name] = _sigmoid(scenario_logits)
+            histories[name] = history
+            states[CHECKPOINT_FILES[name]] = state
+            parameter_counts[name] = sum(
+                parameter.numel() for parameter in model.parameters()
             )
 
     cel_majority_vote_metrics = None
-    if "CEL-CNN" in selected_models:
+    if uses_psd_grid:
         (
-            cel_train_loader,
-            cel_val_loader,
-            cel_test_loader,
-            cel_train_count,
-            cel_val_count,
-            cel_test_count,
+            cnn_train_loader,
+            cnn_val_loader,
+            cnn_test_loader,
+            cnn_train_count,
+            cnn_val_count,
+            cnn_test_count,
         ) = make_cel_loaders(dataset, cfg)
-        if (cel_train_count, cel_val_count, cel_test_count) != (
+        if (cnn_train_count, cnn_val_count, cnn_test_count) != (
             n_train,
             n_val,
             n_test,
         ):
-            raise RuntimeError("CEL data split does not match configured split")
+            raise RuntimeError("PSD-grid data split does not match configured split")
+
+    if "CEL-CNN" in selected_models:
         torch.manual_seed(cfg["seed"] + 2)
-        cel_models, cel_history, cel_states = train_cel_models(
-            cel_train_loader,
-            cel_val_loader,
-            train_labels,
-            cfg,
-        )
+        cel_states = _load_checkpoint(pretrained_dir, "CEL-CNN")
+        if cel_states is None:
+            cel_models, cel_history, cel_states = train_cel_models(
+                cnn_train_loader,
+                cnn_val_loader,
+                train_labels,
+                cfg,
+            )
+        else:
+            cel_models = [
+                DecoupledCNN(n_ch=cfg["n_ch"]).to(device) for _ in cel_states
+            ]
+            for model, state in zip(cel_models, cel_states):
+                model.load_state_dict(state)
+            cel_history = []
         cel_scores, cel_majority_vote, cel_labels = evaluate_cel_models(
-            cel_models, cel_test_loader, device
+            cel_models, cnn_test_loader, device
         )
-        if test_labels is None:
-            test_labels = cel_labels
-        elif not np.array_equal(test_labels, cel_labels):
+        if not np.array_equal(test_labels, cel_labels):
             raise RuntimeError("Selected model test samples do not match")
         scores_by_method["CEL-CNN"] = cel_scores
+        val_scores_by_method["CEL-CNN"] = evaluate_cel_models(
+            cel_models, cnn_val_loader, device
+        )[0]
+        per_su_probabilities = _cel_probabilities_per_su(
+            cel_models, cnn_test_loader, device
+        )
+        for scenario, su_available in SU_SCENARIOS:
+            scenario_scores[scenario]["CEL-CNN"] = per_su_probabilities[
+                :, list(su_available)
+            ].mean(axis=1)
         histories["CEL-CNN"] = cel_history
-        states["cel_cnn_best.pt"] = cel_states
+        states[CHECKPOINT_FILES["CEL-CNN"]] = cel_states
         parameter_counts["CEL-CNN"] = sum(
             parameter.numel()
             for model in cel_models
@@ -796,12 +969,64 @@ def run_comparison(
             test_labels,
         )
 
-    if test_labels is None:
-        raise RuntimeError("No selected model produced test labels")
+    for seed_offset, name in enumerate(spectral_models, start=3):
+        variant = SPECTRAL_MODEL_VARIANTS[name]
+        torch.manual_seed(cfg["seed"] + seed_offset)
+        model, history, state = _fit_or_load(
+            name,
+            build_spectral_model(name, su_locations, cfg["n_ch"]),
+            lambda model, name=name, variant=variant: fit_spectral_model(
+                model,
+                cnn_train_loader,
+                cnn_val_loader,
+                train_labels,
+                cfg,
+                name,
+                su_dropout=variant["su_dropout"],
+                aux_weight=variant["aux_weight"],
+            ),
+            pretrained_dir,
+            device,
+        )
+        scores, labels, _ = predict_spectral_scores(model, cnn_test_loader, device)
+        if not np.array_equal(labels, test_labels):
+            raise RuntimeError("Selected model test samples do not match")
+        scores_by_method[name] = scores
+        val_scores_by_method[name] = predict_spectral_scores(
+            model, cnn_val_loader, device
+        )[0]
+        for scenario, su_available in SU_SCENARIOS:
+            scenario_scores[scenario][name] = predict_spectral_scores(
+                model, cnn_test_loader, device, su_available=su_available
+            )[0]
+        histories[name] = history
+        states[variant["checkpoint"]] = state
+        parameter_counts[name] = sum(
+            parameter.numel() for parameter in model.parameters()
+        )
+
     test_metrics = {
         method: _classification_metrics(scores, test_labels)
         for method, scores in scores_by_method.items()
     }
+
+    # Conventional baseline: the SU hardware energy detectors with hard fusion.
+    local_detections = (
+        dataset.features[n_train + n_val:, :, LOCAL_DETECTION_FEATURES].numpy() > 0.5
+    )
+    su_scenario_metrics = {}
+    for scenario, su_available in SU_SCENARIOS:
+        kept = local_detections[:, list(su_available)]
+        su_scenario_metrics[scenario] = {
+            **{
+                name: _rates(scores, test_labels)
+                for name, scores in scenario_scores[scenario].items()
+            },
+            "ED-OR": _rates(fuse_local_decisions(kept, "or").astype(float), test_labels),
+            "ED-Majority": _rates(
+                fuse_local_decisions(kept, "majority").astype(float), test_labels
+            ),
+        }
 
     _plot_convergence(histories, output_dir / "training_convergence.png")
     _plot_test_metrics_comparison(
@@ -834,6 +1059,29 @@ def run_comparison(
         scores_by_method,
         output_dir / "detection_vs_snr.png",
     )
+    _plot_su_scenarios(su_scenario_metrics, output_dir / "su_failure_robustness.png")
+
+    predictions_path = output_dir / "test_predictions.npz"
+    np.savez_compressed(
+        predictions_path,
+        labels=test_labels,
+        val_labels=dataset.labels[n_train:n_train + n_val].numpy().copy(),
+        timestamps_s=np.array(
+            [timestamp.timestamp() for _, timestamp in dataset.samples[n_train + n_val:]]
+        ),
+        local_detections=local_detections,
+        **{f"scores__{name}": scores for name, scores in scores_by_method.items()},
+        **{
+            f"val_scores__{name}": scores
+            for name, scores in val_scores_by_method.items()
+        },
+    )
+    extended_metrics = evaluate_prediction_file(predictions_path)
+    (output_dir / "extended_metrics.json").write_text(
+        json.dumps(extended_metrics, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    _plot_pd_at_fixed_pfa(extended_metrics, output_dir / "pd_at_fixed_pfa.png")
 
     assumptions = [
         "The three SU streams describe the same experiment and can be "
@@ -847,6 +1095,11 @@ def run_comparison(
         "measured SNR and is excluded from the SNR plot.",
         "The SNR trend aggregates by maximum finite logged per-channel "
         "SNR across SUs and excludes channels with no finite SNR value.",
+        "SU-failure scenarios: CEL-CNN averages the remaining SU models, "
+        "PSD-grid models mask the missing SU, and STGNN/ConcatMLP receive "
+        "all-zero features for it because they have no masking mechanism.",
+        "ED-OR and ED-Majority fuse the hardware SU detector decisions "
+        "(local_channels) and need no training.",
     ]
     if "CEL-CNN" in selected_models:
         assumptions.extend([
@@ -857,6 +1110,13 @@ def run_comparison(
             "CNN input is a 32-by-10 grid obtained by averaging adjacent "
             "Welch PSD bins; cached CNN grids use float16 to limit memory.",
         ])
+    if spectral_models:
+        assumptions.append(
+            "SpectralGNN and SpectralConcatMLP use the same PSD grids and "
+            "loaders as CEL-CNN, referenced to each frame's median bin, and "
+            "are trained with AdamW, cosine learning-rate decay, and random "
+            "single-SU dropout (see training/spectral_train.py)."
+        )
 
     metrics = {
         "result_source": (
@@ -865,6 +1125,9 @@ def run_comparison(
             "are used."
         ),
         "selected_models": selected_models,
+        "loaded_from_checkpoint": [
+            name for name in selected_models if histories.get(name) == []
+        ],
         "input_files": {
             "su": [str(path.resolve()) for path in su_paths],
             "pu": [str(path.resolve()) for path in pu_paths],
@@ -878,6 +1141,8 @@ def run_comparison(
         "training_history": histories,
         "parameter_counts": parameter_counts,
         "test_metrics": test_metrics,
+        "su_failure_robustness": su_scenario_metrics,
+        "extended_metrics_file": "extended_metrics.json",
         "snr_trend": snr_report,
         "snr_conditioned_roc": snr_roc_report,
         "settings": {
@@ -939,6 +1204,13 @@ def main():
         help="Training device (default: cuda; fails if CUDA is unavailable)",
     )
     parser.add_argument(
+        "--pretrained-dir",
+        help=(
+            "Directory with saved *_best.pt weights (e.g. results_CEL). "
+            "Models with a checkpoint there are evaluated without training."
+        ),
+    )
+    parser.add_argument(
         "--models",
         nargs="+",
         choices=MODEL_NAMES,
@@ -966,6 +1238,7 @@ def main():
         pu_files=args.pu_files,
         overrides=overrides,
         models=args.models,
+        pretrained_dir=args.pretrained_dir,
     )
 
 

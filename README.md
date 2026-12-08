@@ -17,6 +17,16 @@ Secondary-user IQ frames are saved continuously as JSON Lines at
 `data/secondary/<su-id>.jsonl` and are also sent to the fusion server by the
 existing background client. Local writes are flushed and synced before the
 receiver continues. Change the path with `SecondaryDataset.storage_path`.
+## Training, evaluation, and benchmarks
+- Train and compare models (CEL-CNN, STGNN, ConcatMLP, SpectralGNN, ...):
+  `docs/partial-observation-training.md`.
+- Metrics from the literature and how they are computed:
+  `docs/evaluation-metrics.md`.
+- Inference latency, throughput, and energy on CPU, GPU, and Jetson:
+  `src/benchmark/README.md`.
+- Hardware-calibrated Python simulation: `src/python-sim/README.md`.
+- Research summary and assumptions: `context.md`, `assumptions.md`.
+
 ## What more (Priority Ordered) ?
 - [ ] Implement the exact same hardware experiment on MATLAB simulation with path loss models taken from the [Paper](https://ieeexplore.ieee.org/document/10505885)
 - [ ] TODO:

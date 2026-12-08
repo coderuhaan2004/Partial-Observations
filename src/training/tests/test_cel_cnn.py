@@ -59,7 +59,7 @@ class DecoupledCNNTests(unittest.TestCase):
             torch.nn.BCEWithLogitsLoss(),
         )
 
-        self.assertEqual(scores.shape, (2,))
+        self.assertEqual(scores.shape, (2, 1))
         self.assertEqual(votes.shape, (2, 1))
         self.assertEqual(labels.shape, (2, 1))
         self.assertIsNotNone(loss)

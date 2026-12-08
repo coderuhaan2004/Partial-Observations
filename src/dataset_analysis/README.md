@@ -28,3 +28,19 @@ The report contains:
 The global occupancy fraction is based on the time covered by the PU event
 logs; overlapping PUs are combined rather than double-counted. The analysis
 supports any positive number of channels, although the experiment uses ten.
+
+## RF calibration statistics
+
+`rf_calibration.py` measures the radio and timing statistics used to
+calibrate `src/python-sim`: noise floor, idle IQ RMS, DC residual, idle and
+occupied channel peaks, per-PU tone frequency offsets, frame-interval
+jitter, and how long after a logged PU event the SU detector actually sees
+the channel switch. It works with one, two, or three SU streams.
+
+```bash
+PYTHONPATH=src python -m dataset_analysis.rf_calibration \
+  --data-dir path/to/experiment --output calibration.json \
+  --max-frames 40000 --stride 25
+```
+
+Run it on hardware and simulated data and compare the two reports.

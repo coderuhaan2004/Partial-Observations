@@ -223,3 +223,90 @@ PU event logs are ground truth, timestamps are trustworthy, and the configured
 chronological 70/15/15 split and one random seed. Result JSON records the input
 file paths and assumptions so generated figures can be traced to the supplied
 dataset.
+## Spectral models (SpectralGNN, SpectralConcatMLP)
+
+The original STGNN and ConcatMLP read 32 handcrafted features per SU. The
+PSD part of those features is the *mean* of each channel's 64 Welch bins,
+z-scored across the ten channels of the same frame. A PU tone occupies only
+one or two bins, so the mean dilutes it, and the per-frame z-score removes
+the absolute level that separates "one strong tone" from "noise only".
+CEL-CNN instead reads the 32 x 10 PSD grid, which keeps the tone peak.
+The new models use the same grid as CEL-CNN, so differences come from the
+architecture and fusion, not the input.
+
+`SpectralGNN` (`training/GNN/spectral_gnn.py`):
+
+1. Every SU runs a shared CNN encoder on its own PSD grid, referenced to the
+   frame's median bin (noise floor). Kernels span three channels (adjacent
+   leakage); bins are max- and mean-pooled (the hardware detector also uses
+   the maximum bin). The result is one 32-value token per SU and channel,
+   plus a local occupancy logit per channel.
+2. For every channel, the SU tokens exchange messages in one graph-attention
+   round. The attention score adds a learned multiple of the log
+   inverse-distance edge weight (the STGNN graph) and an SU location
+   embedding.
+3. A reliability score per SU and channel weights the readout, so an SU
+   that cannot see a PU does not dilute an SU that can. CEL-CNN, in
+   contrast, averages all SU probabilities equally.
+4. A 3-tap convolution across channels mixes neighbouring channels before
+   the per-channel output.
+
+Training (`training/spectral_train.py`) uses the CEL loaders and split,
+pos-weighted BCE, AdamW with cosine decay, checkpoint selection by
+validation F1, random single-SU dropout (15 % of samples), and an auxiliary
+loss on the local heads (weight 0.3). Missing SUs are excluded through
+`su_mask`, so the trained model also works when an SU fails.
+
+Ablations: `SpectralGNN-MeanFusion` replaces attention and reliability
+pooling with a mean over SUs; `SpectralGNN-NoSUDropout` trains without SU
+dropout.
+
+`SpectralConcatMLP` (`training/ConcatMLP/spectral_concat_mlp.py`) is the
+improved centralised baseline. It keeps concatenation fusion, but classifies
+channel *c* from the noise-referenced PSD of channels *c−1, c, c+1* at all
+SUs with one MLP shared by all channels.
+
+Train everything, or only the new models:
+
+```bash
+PYTHONPATH=src python -m training.paper_results \
+  --data-dir path/to/Experiment_1 --output-dir results_all --epochs 30 \
+  --models CEL-CNN SpectralGNN SpectralGNN-MeanFusion SpectralGNN-NoSUDropout SpectralConcatMLP
+```
+
+Re-evaluate saved checkpoints with the new metrics without retraining:
+
+```bash
+mkdir all_checkpoints && cp src/training/results_CEL/*.pt src/training/results_our_models/*.pt all_checkpoints/
+PYTHONPATH=src python -m training.paper_results \
+  --data-dir path/to/Experiment_1 --output-dir results_reevaluated \
+  --models STGNN ConcatMLP CEL-CNN --pretrained-dir all_checkpoints
+```
+
+Note that the STGNN and ConcatMLP checkpoints in `results_our_models` were
+*selected* while validation ran in training mode (see below), so retraining
+them gives the fair comparison.
+
+### Additional outputs
+
+* `test_predictions.npz` – test labels, timestamps, SU detector decisions,
+  and every model's validation and test scores.
+* `extended_metrics.json` – metrics from `training/evaluation.py` (see
+  `docs/evaluation-metrics.md`); recompute with
+  `python -m training.evaluation --predictions .../test_predictions.npz`.
+* `su_failure_robustness.png` and `comparison_metrics.json →
+  su_failure_robustness` – F1/PD/PFA with one SU missing and with a single SU.
+* `pd_at_fixed_pfa.png` – test PD at 1, 5, and 10 % PFA.
+
+### Evaluation fixes
+
+* `paper_results._fit_model` now switches the model to `eval()` before
+  validation and testing. Previously STGNN (Dropout) and ConcatMLP
+  (BatchNorm, Dropout) were validated and tested in training mode, which
+  made BatchNorm normalise each chronological test batch with its own
+  statistics. CEL-CNN's test evaluation was already in eval mode, so the
+  earlier comparison was biased against STGNN and ConcatMLP.
+* CEL-CNN validation during training also runs in `eval()` mode now; this
+  affects only checkpoint selection.
+* `JsonlFrameIndex` can be pickled, so DataLoader workers start under
+  Python 3.14's default `forkserver` method.
