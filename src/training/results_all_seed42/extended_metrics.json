@@ -1,0 +1,849 @@
+{
+  "models": {
+    "CEL-CNN": {
+      "at_threshold_0_5": {
+        "f1": 0.9593717398864031,
+        "precision": 0.9754415946021597,
+        "pd": 0.9438227873362508,
+        "pfa": 0.009218756048598937,
+        "accuracy": 0.9776555900868595,
+        "balanced_accuracy": 0.9673020156438259,
+        "mcc": 0.9442116107779266,
+        "exact_match_ratio": 0.8660849470077296,
+        "hamming_loss": 0.02234440991314049
+      },
+      "ranking": {
+        "roc_auc": 0.9818696347150432,
+        "average_precision": 0.9659816999529968,
+        "per_channel_roc_auc": [
+          0.9834012770258114,
+          0.98054777496258,
+          0.9854325547866405,
+          0.9837204944097502,
+          0.9816025709205269,
+          0.9764756486313894,
+          0.9819757027133829,
+          0.979971243924208,
+          0.983432124443852,
+          0.9793040884857516
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.9483771185836671,
+        "pd_at_pfa_0.05": 0.968882300115462,
+        "pd_at_pfa_0.1": 0.9725243396576055
+      },
+      "calibration": {
+        "brier_score": 0.025205629255418388,
+        "expected_calibration_error": 0.04648167109890254
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.1155271336361463,
+        "idle_capture_rate": 0.9907812439514011,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.1384174037771935
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.15762722492218018,
+        "test_pd": 0.967613644462817,
+        "test_pfa": 0.039880659414799784,
+        "test_f1": 0.9347070993593606
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9875654528085746,
+          "pd": 0.9793319234911675,
+          "pfa": 0.0014572492412550703,
+          "accuracy": 0.9934069352231911
+        },
+        "transition_window": {
+          "f1": 0.6603035781860993,
+          "pd": 0.5991606257153758,
+          "pfa": 0.21651854121973643,
+          "accuracy": 0.6911343043927056
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5748608112335205,
+          "p90_s": 2.1370809078216553,
+          "never_agreed": 0
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8581945896148682,
+          "p90_s": 1.2801761627197266,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9539944167101413,
+          0.9645247584842025
+        ],
+        "pd": [
+          0.9336651494234575,
+          0.9530274436492515
+        ],
+        "pfa": [
+          0.008276045255841788,
+          0.010360409149028377
+        ]
+      }
+    },
+    "ConcatMLP": {
+      "at_threshold_0_5": {
+        "f1": 0.9234576981777394,
+        "precision": 0.9539697133174783,
+        "pd": 0.894836999130472,
+        "pfa": 0.016750817079307846,
+        "accuracy": 0.9585365367758387,
+        "balanced_accuracy": 0.939043091025582,
+        "mcc": 0.8959264240775975,
+        "exact_match_ratio": 0.7377081839190374,
+        "hamming_loss": 0.041463463224161286
+      },
+      "ranking": {
+        "roc_auc": 0.9581901261128044,
+        "average_precision": 0.9371056721826412,
+        "per_channel_roc_auc": [
+          0.8803931680207064,
+          0.956890148347914,
+          0.9577213700816737,
+          0.981152362114688,
+          0.9659607711867627,
+          0.9408170223310013,
+          0.9808187548240874,
+          0.9607548026046075,
+          0.9810855755386065,
+          0.9704549390975438
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.8710105056091685,
+        "pd_at_pfa_0.05": 0.9115290864253845,
+        "pd_at_pfa_0.1": 0.9243154248570981
+      },
+      "calibration": {
+        "brier_score": 0.03806829148659014,
+        "expected_calibration_error": 0.015931325319764524
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.2164515100804845,
+        "idle_capture_rate": 0.9832491829206922,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.084150131484581
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.18703460693359375,
+        "test_pd": 0.9116288683306487,
+        "test_pfa": 0.05034646374711741,
+        "test_f1": 0.8931398186585481
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.950532313569362,
+          "pd": 0.9272175533211217,
+          "pfa": 0.00865743742147205,
+          "accuracy": 0.9741994060567083
+        },
+        "transition_window": {
+          "f1": 0.6405927672294026,
+          "pd": 0.5805417779473483,
+          "pfa": 0.23291449586270305,
+          "accuracy": 0.673624651145009
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.4967983961105347,
+          "p90_s": 2.1327401399612427,
+          "never_agreed": 3
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8528949022293091,
+          "p90_s": 1.261569666862488,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.912264985581089,
+          0.9349559778274644
+        ],
+        "pd": [
+          0.8756426746563137,
+          0.9146413916076842
+        ],
+        "pfa": [
+          0.014668130524358676,
+          0.01885537061986731
+        ]
+      }
+    },
+    "STGNN": {
+      "at_threshold_0_5": {
+        "f1": 0.9135013313949878,
+        "precision": 0.9369057519836365,
+        "pd": 0.891237723262013,
+        "pfa": 0.02328468646828184,
+        "accuracy": 0.9528229340983345,
+        "balanced_accuracy": 0.9339765183968656,
+        "mcc": 0.8816159011215934,
+        "exact_match_ratio": 0.6904733444896007,
+        "hamming_loss": 0.04717706590166547
+      },
+      "ranking": {
+        "roc_auc": 0.9515000335620671,
+        "average_precision": 0.9259051390011818,
+        "per_channel_roc_auc": [
+          0.8665955664153528,
+          0.9411726899193251,
+          0.9551136840126322,
+          0.9791594269236585,
+          0.9642685683745185,
+          0.9277544318294251,
+          0.9750498442595943,
+          0.9635950491614308,
+          0.9809581017361916,
+          0.9682013978628108
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.794962439239947,
+        "pd_at_pfa_0.05": 0.9033113337989822,
+        "pd_at_pfa_0.1": 0.9154989807991105
+      },
+      "calibration": {
+        "brier_score": 0.043403764313284035,
+        "expected_calibration_error": 0.023228176839814575
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.2284046537572715,
+        "idle_capture_rate": 0.9767153135317181,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.037074667304168
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.25186020135879517,
+        "test_pd": 0.9035037703305632,
+        "test_pfa": 0.050658917086497036,
+        "test_f1": 0.8883648570047022
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9396343732369852,
+          "pd": 0.923105950424918,
+          "pfa": 0.015220796208857091,
+          "accuracy": 0.9682914987925675
+        },
+        "transition_window": {
+          "f1": 0.6396041264782354,
+          "pd": 0.5819152995040061,
+          "pfa": 0.23866074164878945,
+          "accuracy": 0.6714455021600336
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.4653091430664062,
+          "p90_s": 2.1790181636810324,
+          "never_agreed": 4
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8584843873977661,
+          "p90_s": 1.2728482723236085,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9019240281184797,
+          0.9251079245539924
+        ],
+        "pd": [
+          0.8708362765432275,
+          0.9100279183002874
+        ],
+        "pfa": [
+          0.020025376141437803,
+          0.026290906115941613
+        ]
+      }
+    },
+    "SpectralConcatMLP": {
+      "at_threshold_0_5": {
+        "f1": 0.966705424542735,
+        "precision": 0.9766159709645276,
+        "pd": 0.9569939988311262,
+        "pfa": 0.00888971226642039,
+        "accuracy": 0.9815742290222329,
+        "balanced_accuracy": 0.9740521432823529,
+        "mcc": 0.9540636944561596,
+        "exact_match_ratio": 0.8920431906924855,
+        "hamming_loss": 0.018425770977767153
+      },
+      "ranking": {
+        "roc_auc": 0.978984594834407,
+        "average_precision": 0.9619197731653328,
+        "per_channel_roc_auc": [
+          0.9779876434628013,
+          0.9758892733190312,
+          0.982999290640413,
+          0.9815183181902845,
+          0.9771196112769328,
+          0.974336740530691,
+          0.9793498311755942,
+          0.9785743415799473,
+          0.9812530990097461,
+          0.9757866874158463
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.9578849086995567,
+        "pd_at_pfa_0.05": 0.9649694239733154,
+        "pd_at_pfa_0.1": 0.9676065171838696
+      },
+      "calibration": {
+        "brier_score": 0.01822837080360884,
+        "expected_calibration_error": 0.016110587763444373
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.08817435652243207,
+        "idle_capture_rate": 0.9911102877335796,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.140788110606422
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.07334940135478973,
+        "test_pd": 0.9649694239733154,
+        "test_pfa": 0.04996488356274229,
+        "test_f1": 0.9217577195532514
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9951216052204341,
+          "pd": 0.9926572904301066,
+          "pfa": 0.0008720546640581523,
+          "accuracy": 0.9973980828199907
+        },
+        "transition_window": {
+          "f1": 0.6665001457058407,
+          "pd": 0.6108355589469668,
+          "pfa": 0.2230309531106344,
+          "accuracy": 0.6937339909010972
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5502760410308838,
+          "p90_s": 2.1280670166015625,
+          "never_agreed": 0
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8708239793777466,
+          "p90_s": 1.2801761627197266,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9638845814380156,
+          0.9693056564576463
+        ],
+        "pd": [
+          0.9522362086464569,
+          0.9613709980042847
+        ],
+        "pfa": [
+          0.008030805591504764,
+          0.010042029810652102
+        ]
+      }
+    },
+    "SpectralGNN": {
+      "at_threshold_0_5": {
+        "f1": 0.9663867667047639,
+        "precision": 0.9778483090729999,
+        "pd": 0.9551907972574231,
+        "pfa": 0.008394764056252661,
+        "accuracy": 0.9814268069168858,
+        "balanced_accuracy": 0.9733980166005852,
+        "mcc": 0.9536825556553526,
+        "exact_match_ratio": 0.8904295162961192,
+        "hamming_loss": 0.01857319308311419
+      },
+      "ranking": {
+        "roc_auc": 0.9810654402971577,
+        "average_precision": 0.9652154927206297,
+        "per_channel_roc_auc": [
+          0.9793346186797203,
+          0.9788417826738215,
+          0.983774455361143,
+          0.9829571698521444,
+          0.981182612496503,
+          0.975293940684899,
+          0.9837909367588653,
+          0.9809253541961327,
+          0.9820717334497768,
+          0.9770772642477157
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.956459452910068,
+        "pd_at_pfa_0.05": 0.969060482089148,
+        "pd_at_pfa_0.1": 0.9716191752312802
+      },
+      "calibration": {
+        "brier_score": 0.018177167032785074,
+        "expected_calibration_error": 0.017804428570928624
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.09120248625388477,
+        "idle_capture_rate": 0.9916052359437474,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.144354131803331
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.04198556765913963,
+        "test_pd": 0.9693455732470457,
+        "test_pfa": 0.05498902265701472,
+        "test_f1": 0.9183384087671085
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9947667534927777,
+          "pd": 0.9907705128104339,
+          "pfa": 0.0004360273320290761,
+          "accuracy": 0.9972131323257735
+        },
+        "transition_window": {
+          "f1": 0.6665276677369584,
+          "pd": 0.6098435711560473,
+          "pfa": 0.22096230462764327,
+          "accuracy": 0.6942692204763543
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5502760410308838,
+          "p90_s": 2.13287091255188,
+          "never_agreed": 0
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8670969009399414,
+          "p90_s": 1.2771260738372803,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9637030896258949,
+          0.9695363039991931
+        ],
+        "pd": [
+          0.9499766946278452,
+          0.960437975416134
+        ],
+        "pfa": [
+          0.007508306824233518,
+          0.00948570291958994
+        ]
+      }
+    },
+    "SpectralGNN-MeanFusion": {
+      "at_threshold_0_5": {
+        "f1": 0.9655597709273979,
+        "precision": 0.9772604499729899,
+        "pd": 0.9541359599732014,
+        "pfa": 0.008613204886438419,
+        "accuracy": 0.9809745796477807,
+        "balanced_accuracy": 0.9727613775433814,
+        "mcc": 0.9525497939136714,
+        "exact_match_ratio": 0.8882580285281696,
+        "hamming_loss": 0.0190254203522193
+      },
+      "ranking": {
+        "roc_auc": 0.9811911611708224,
+        "average_precision": 0.9640338206982684,
+        "per_channel_roc_auc": [
+          0.9805914376401718,
+          0.9780105389583875,
+          0.9845796794947281,
+          0.9839490741396093,
+          0.981267454538202,
+          0.9768900533131167,
+          0.9845348526516031,
+          0.9806975088932078,
+          0.9824742247791167,
+          0.9743677890537783
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.9558465069205878,
+        "pd_at_pfa_0.05": 0.9688965546733568,
+        "pd_at_pfa_0.1": 0.9710561201944322
+      },
+      "calibration": {
+        "brier_score": 0.018355533394345383,
+        "expected_calibration_error": 0.015475523024446403
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.09299545780540282,
+        "idle_capture_rate": 0.9913867951135615,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.14278030121922
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.0479242168366909,
+        "test_pd": 0.9689892092996736,
+        "test_pfa": 0.051941911329613386,
+        "test_f1": 0.9215851087627014
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9941229906394408,
+          "pd": 0.9893868758893405,
+          "pfa": 0.00039586691986850334,
+          "accuracy": 0.996872655279601
+        },
+        "transition_window": {
+          "f1": 0.6655049373495976,
+          "pd": 0.6119801602441816,
+          "pfa": 0.22808764940239043,
+          "accuracy": 0.6917842260198035
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5319340229034424,
+          "p90_s": 2.1262919902801514,
+          "never_agreed": 0
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8845088481903076,
+          "p90_s": 1.284235668182373,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9624683009824762,
+          0.9692468254437342
+        ],
+        "pd": [
+          0.9477888095276569,
+          0.9602276507527107
+        ],
+        "pfa": [
+          0.007713077002910215,
+          0.00969837973149043
+        ]
+      }
+    },
+    "SpectralGNN-NoSUDropout": {
+      "at_threshold_0_5": {
+        "f1": 0.9656389127407332,
+        "precision": 0.9777668994944033,
+        "pd": 0.9538081051416191,
+        "pfa": 0.0084141195728514,
+        "accuracy": 0.9810263766037134,
+        "balanced_accuracy": 0.9726969927843838,
+        "mcc": 0.9526765480081577,
+        "exact_match_ratio": 0.8884970914017053,
+        "hamming_loss": 0.018973623396286558
+      },
+      "ranking": {
+        "roc_auc": 0.9801528473142083,
+        "average_precision": 0.9636478905868212,
+        "per_channel_roc_auc": [
+          0.9789868531362615,
+          0.9768559257435527,
+          0.9839580295240418,
+          0.982028747822587,
+          0.9796525097608613,
+          0.9739451541914106,
+          0.9833523932290998,
+          0.9805869684709212,
+          0.9819096381495964,
+          0.9743429672249186
+        ]
+      },
+      "pd_at_pfa_from_test_roc": {
+        "pd_at_pfa_0.01": 0.9552977064416347,
+        "pd_at_pfa_0.05": 0.9678417173891352,
+        "pd_at_pfa_0.1": 0.9701295739312645
+      },
+      "calibration": {
+        "brier_score": 0.018593943793444437,
+        "expected_calibration_error": 0.01871350870574555
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.09363295880149813,
+        "idle_capture_rate": 0.9915858804271486,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.144214678460435
+      },
+      "cfar_validation_threshold": {
+        "target_pfa": 0.05,
+        "threshold": 0.04872225970029831,
+        "test_pd": 0.9680697903154534,
+        "test_pfa": 0.05446365863504897,
+        "test_f1": 0.9182737324603064
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.99378528842737,
+          "pd": 0.9893632911690946,
+          "pfa": 0.0006339607919633279,
+          "accuracy": 0.996691908205707
+        },
+        "transition_window": {
+          "f1": 0.6674196787148594,
+          "pd": 0.6086989698588325,
+          "pfa": 0.21621207477781182,
+          "accuracy": 0.6960660626218603
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5502760410308838,
+          "p90_s": 2.13287091255188,
+          "never_agreed": 0
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8608936071395874,
+          "p90_s": 1.2687944650650025,
+          "never_agreed": 2
+        }
+      },
+      "bootstrap_ci95": {
+        "f1": [
+          0.9624696330782075,
+          0.9690989659807814
+        ],
+        "pd": [
+          0.9473786593810863,
+          0.9598413391115619
+        ],
+        "pfa": [
+          0.0075368248844740115,
+          0.009538613107375173
+        ]
+      }
+    }
+  },
+  "energy_detector_fusion": {
+    "or": {
+      "at_threshold_0_5": {
+        "f1": 0.9243670028545656,
+        "precision": 0.9645355457946966,
+        "pd": 0.8874103744672359,
+        "pfa": 0.012658507855574666,
+        "accuracy": 0.9594091162642442,
+        "balanced_accuracy": 0.9373759333058306,
+        "mcc": 0.8981480134869451,
+        "exact_match_ratio": 0.7451191329986453,
+        "hamming_loss": 0.04059088373575584
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.23523786755916806,
+        "idle_capture_rate": 0.9873414921444253,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.113634552553989
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.9519480413780754,
+          "pd": 0.9195132113741245,
+          "pfa": 0.004503703363721379,
+          "accuracy": 0.9751830064123177
+        },
+        "transition_window": {
+          "f1": 0.6378967834650662,
+          "pd": 0.5758107592521938,
+          "pfa": 0.23046276432730617,
+          "accuracy": 0.6724777306266009
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.5109410285949707,
+          "p90_s": 2.253746557235718,
+          "never_agreed": 6
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.8669949769973755,
+          "p90_s": 1.2774075508117677,
+          "never_agreed": 2
+        }
+      }
+    },
+    "majority": {
+      "at_threshold_0_5": {
+        "f1": 0.6957173066119817,
+        "precision": 0.9684531756627884,
+        "pd": 0.5428420737530826,
+        "pfa": 0.006860148097352719,
+        "accuracy": 0.86727428480357,
+        "balanced_accuracy": 0.7679909628278649,
+        "mcc": 0.6617097221915642,
+        "exact_match_ratio": 0.3764443381942784,
+        "hamming_loss": 0.13272571519643
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.6177783090286079,
+        "idle_capture_rate": 0.9931398519026473,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.155410789704359
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.7183428399879916,
+          "pd": 0.5643351860441349,
+          "pfa": 0.0025100257600358003,
+          "accuracy": 0.8816905315855512
+        },
+        "transition_window": {
+          "f1": 0.45885495783353414,
+          "pd": 0.33422357878672265,
+          "pfa": 0.12304627643273061,
+          "accuracy": 0.6050388041442062
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.7101449966430664,
+          "p90_s": 14.764392495155334,
+          "never_agreed": 75
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.3143094778060913,
+          "p90_s": 1.0748285293579103,
+          "never_agreed": 2
+        }
+      }
+    },
+    "and": {
+      "at_threshold_0_5": {
+        "f1": 0.5834294415736788,
+        "precision": 0.9739952324592842,
+        "pd": 0.41643978162017303,
+        "pfa": 0.004313515127718759,
+        "accuracy": 0.8337775918399872,
+        "balanced_accuracy": 0.7060631332462272,
+        "mcc": 0.5701411071336353,
+        "exact_match_ratio": 0.22023667224480037,
+        "hamming_loss": 0.16622240816001274
+      },
+      "spectrum_access": {
+        "frame_interference_rate": 0.7772332456769464,
+        "idle_capture_rate": 0.9956864848722813,
+        "mean_idle_channels_per_frame": 7.204837038807873,
+        "mean_usable_idle_channels_per_frame": 7.173758865248227
+      },
+      "transitions": {
+        "guard_s": 2.0,
+        "steady_state": {
+          "f1": 0.6033810000711444,
+          "pd": 0.4333849576654272,
+          "pfa": 0.001144571746576325,
+          "accuracy": 0.8476827594613737
+        },
+        "transition_window": {
+          "f1": 0.3759107468123862,
+          "pd": 0.25196489889355206,
+          "pfa": 0.08895188476861783,
+          "accuracy": 0.5808387812057958
+        },
+        "transition_window_share": 0.0521097298589529,
+        "onset_detection_delay": {
+          "events": 351,
+          "median_s": 1.7884234189987183,
+          "p90_s": 24.59677128791809,
+          "never_agreed": 131
+        },
+        "release_delay": {
+          "events": 352,
+          "median_s": 0.0,
+          "p90_s": 1.0068428039550783,
+          "never_agreed": 2
+        }
+      }
+    }
+  },
+  "paired_f1_vs_reference": {
+    "ConcatMLP": {
+      "observed_f1_difference": -0.035914041708663746,
+      "ci95": [
+        -0.04609541562420121,
+        -0.026647052608433638
+      ],
+      "share_of_resamples_not_better": 1.0
+    },
+    "STGNN": {
+      "observed_f1_difference": -0.045870408491415327,
+      "ci95": [
+        -0.05544694902651588,
+        -0.03618142422578713
+      ],
+      "share_of_resamples_not_better": 1.0
+    },
+    "SpectralConcatMLP": {
+      "observed_f1_difference": 0.007333684656331885,
+      "ci95": [
+        0.004039305938446494,
+        0.01102670021254462
+      ],
+      "share_of_resamples_not_better": 0.0
+    },
+    "SpectralGNN": {
+      "observed_f1_difference": 0.007015026818360748,
+      "ci95": [
+        0.004269273913267135,
+        0.010435420795637739
+      ],
+      "share_of_resamples_not_better": 0.0
+    },
+    "SpectralGNN-MeanFusion": {
+      "observed_f1_difference": 0.006188031040994746,
+      "ci95": [
+        0.004128526287488632,
+        0.008855036929810453
+      ],
+      "share_of_resamples_not_better": 0.0
+    },
+    "SpectralGNN-NoSUDropout": {
+      "observed_f1_difference": 0.006267172854330094,
+      "ci95": [
+        0.0041019587885362365,
+        0.008826589870492094
+      ],
+      "share_of_resamples_not_better": 0.0
+    }
+  },
+  "reference_model": "CEL-CNN"
+}

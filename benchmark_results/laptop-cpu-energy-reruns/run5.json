@@ -1,0 +1,219 @@
+{
+  "label": "run5",
+  "created_unix_s": 1796827976.6434767,
+  "system": {
+    "python": "3.14.4",
+    "torch": "2.15.0+cpu",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "cpu_model": "Intel(R) Core(TM) i5-1035G1 CPU @ 1.00GHz",
+    "logical_cpus": 8,
+    "torch_threads": 4,
+    "jetson_model": null,
+    "jetson_power_mode": null,
+    "device": "cpu",
+    "peak_process_rss_mb": 722.58203125
+  },
+  "settings": {
+    "batch_sizes": [
+      512
+    ],
+    "warmup": 5,
+    "repeats": 20,
+    "precision": "fp32",
+    "runtimes": [
+      "eager",
+      "torchscript"
+    ],
+    "power_source": "rapl",
+    "power_seconds": 10.0
+  },
+  "models": {
+    "SpectralGNN": {
+      "parameters": 22404,
+      "serialized_size_kb": 105.37890625,
+      "macs_per_sample": 5736344.0,
+      "mac_counting_method": "torch.utils.flop_counter",
+      "weights": "random initialisation",
+      "report_per_su": "10 x 32 channel tokens (float32) per SU",
+      "report_bytes_per_su": 1280
+    },
+    "SpectralConcatMLP": {
+      "parameters": 20747,
+      "serialized_size_kb": 84.5712890625,
+      "macs_per_sample": 205120.0,
+      "mac_counting_method": "torch.utils.flop_counter",
+      "weights": "random initialisation",
+      "report_per_su": "32 x 10 PSD grid (float32) per SU",
+      "report_bytes_per_su": 1280
+    },
+    "CEL-CNN": {
+      "parameters": 47790,
+      "serialized_size_kb": 237.0927734375,
+      "macs_per_sample": 5876160.0,
+      "mac_counting_method": "torch.utils.flop_counter",
+      "weights": "random initialisation",
+      "report_per_su": "10 occupancy probabilities (float32) per SU",
+      "report_bytes_per_su": 40
+    }
+  },
+  "results": [
+    {
+      "runtime": "eager",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 166.79781099810498,
+      "repeats": 20,
+      "mean_ms": 189.98354984960315,
+      "std_ms": 3.900476593945724,
+      "min_ms": 181.82348499976797,
+      "median_ms": 189.78175099982764,
+      "p90_ms": 193.73318640136858,
+      "p95_ms": 194.84173405053298,
+      "p99_ms": 199.65977000912972,
+      "max_ms": 200.8642789987789,
+      "per_sample_median_ms": 0.37066748242153835,
+      "throughput_samples_per_s": 2697.8357892823165,
+      "power": {
+        "idle_w": 2.8972926032292565,
+        "busy_w": 21.465250553471286,
+        "energy_per_sample_mj": 7.6848901924285995,
+        "dynamic_energy_per_sample_mj": 6.647614831692044
+      },
+      "model": "SpectralGNN",
+      "component": "full model"
+    },
+    {
+      "runtime": "torchscript",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 199.62308399772155,
+      "repeats": 20,
+      "mean_ms": 159.56373040062317,
+      "std_ms": 3.0851434875450683,
+      "min_ms": 155.3318020014558,
+      "median_ms": 158.14442850023624,
+      "p90_ms": 164.000348501213,
+      "p95_ms": 164.16588875035814,
+      "p99_ms": 166.64359135269478,
+      "max_ms": 167.26301700327895,
+      "per_sample_median_ms": 0.3088758369145239,
+      "throughput_samples_per_s": 3237.5468731687574,
+      "power": {
+        "idle_w": 3.35916828825764,
+        "busy_w": 17.342633703074114,
+        "energy_per_sample_mj": 5.600081203228752,
+        "dynamic_energy_per_sample_mj": 4.5153777197999805
+      },
+      "model": "SpectralGNN",
+      "component": "full model"
+    },
+    {
+      "runtime": "eager",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 7.626398000866175,
+      "repeats": 20,
+      "mean_ms": 6.096915900161548,
+      "std_ms": 0.15829028293049946,
+      "min_ms": 5.771362000814406,
+      "median_ms": 6.104577500082087,
+      "p90_ms": 6.295875898649683,
+      "p95_ms": 6.3167724993036245,
+      "p99_ms": 6.387764098508342,
+      "max_ms": 6.405511998309521,
+      "per_sample_median_ms": 0.011923002929847826,
+      "throughput_samples_per_s": 83871.48823863982,
+      "power": {
+        "idle_w": 3.657812481878131,
+        "busy_w": 22.0279524700052,
+        "energy_per_sample_mj": 0.26452940503500544,
+        "dynamic_energy_per_sample_mj": 0.22060344501314735
+      },
+      "model": "SpectralConcatMLP",
+      "component": "full model"
+    },
+    {
+      "runtime": "torchscript",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 8.054608999373158,
+      "repeats": 20,
+      "mean_ms": 6.472929550545814,
+      "std_ms": 0.36688361153839694,
+      "min_ms": 6.1263030002010055,
+      "median_ms": 6.303656502495869,
+      "p90_ms": 7.0869375002075685,
+      "p95_ms": 7.1621012004470685,
+      "p99_ms": 7.486867438492481,
+      "max_ms": 7.568058998003835,
+      "per_sample_median_ms": 0.012311829106437244,
+      "throughput_samples_per_s": 81222.6998405257,
+      "power": {
+        "idle_w": 3.3889585501751163,
+        "busy_w": 22.011693922399097,
+        "energy_per_sample_mj": 0.272933238002859,
+        "dynamic_energy_per_sample_mj": 0.23091196359219088
+      },
+      "model": "SpectralConcatMLP",
+      "component": "full model"
+    },
+    {
+      "runtime": "eager",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 431.525285999669,
+      "repeats": 20,
+      "mean_ms": 426.9695878501807,
+      "std_ms": 6.676721117918477,
+      "min_ms": 414.53319499851204,
+      "median_ms": 428.4881760013377,
+      "p90_ms": 433.04561600016314,
+      "p95_ms": 433.83529749844456,
+      "p99_ms": 438.417056298058,
+      "max_ms": 439.5624959979614,
+      "per_sample_median_ms": 0.8368909687526127,
+      "throughput_samples_per_s": 1194.898782920912,
+      "power": {
+        "idle_w": 3.655815891330275,
+        "busy_w": 18.48323947334254,
+        "energy_per_sample_mj": 15.7308275272714,
+        "dynamic_energy_per_sample_mj": 12.619413570810092
+      },
+      "model": "CEL-CNN",
+      "component": "full model"
+    },
+    {
+      "runtime": "torchscript",
+      "precision": "fp32",
+      "batch_size": 512,
+      "first_call_ms": 339.53674900112674,
+      "repeats": 20,
+      "mean_ms": 335.6891676003215,
+      "std_ms": 6.941497971538062,
+      "min_ms": 324.178283000947,
+      "median_ms": 334.12811999914993,
+      "p90_ms": 344.6290284016868,
+      "p95_ms": 347.8852233525686,
+      "p99_ms": 353.73890066977765,
+      "max_ms": 355.2023199990799,
+      "per_sample_median_ms": 0.6525939843733397,
+      "throughput_samples_per_s": 1532.346334697309,
+      "power": {
+        "idle_w": 4.918935832711443,
+        "busy_w": 21.018050520242234,
+        "energy_per_sample_mj": 13.55394768354751,
+        "dynamic_energy_per_sample_mj": 10.381864769811617
+      },
+      "model": "CEL-CNN",
+      "component": "full model"
+    }
+  ],
+  "definitions": {
+    "median_ms": "Median wall-clock time of one forward call for the whole batch.",
+    "per_sample_median_ms": "median_ms divided by the batch size.",
+    "first_call_ms": "Cold first call, including one-off initialisation.",
+    "report_bytes_per_su": "Bytes one SU sends to the fusion centre per decision.",
+    "energy_per_sample_mj": "Mean board/device power while busy x time / samples."
+  }
+}
