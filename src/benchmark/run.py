@@ -276,6 +276,11 @@ def parse_args(argv=None):
         help="Also time traced TorchScript modules (removes Python overhead)",
     )
     parser.add_argument(
+        "--torchscript-only",
+        action="store_true",
+        help="Time only traced TorchScript modules (full models and components)",
+    )
+    parser.add_argument(
         "--no-components",
         action="store_true",
         help="Skip the per-SU / fusion-centre component timings",
@@ -322,7 +327,11 @@ def main(argv=None):
     models = build_benchmark_models(args.models, args.checkpoint_dir)
     if args.export_onnx:
         export_onnx(models, args.export_onnx)
-    runtimes = ["eager"] + (["torchscript"] if args.torchscript else [])
+    if args.torchscript_only:
+        runtimes = ["torchscript"]
+    else:
+        runtimes = ["eager"] + (["torchscript"] if args.torchscript else [])
+    component_runtimes = runtimes if args.torchscript_only else ["eager"]
     model_info = {}
     results = []
     for name, model in models.items():
@@ -338,7 +347,7 @@ def main(argv=None):
         parts = [("full model", model["module"], model["inputs"], runtimes)]
         if not args.no_components:
             parts.extend(
-                (component, part["module"], part["inputs"], ["eager"])
+                (component, part["module"], part["inputs"], component_runtimes)
                 for component, part in model["components"].items()
             )
         for component, module, make_inputs, part_runtimes in parts:

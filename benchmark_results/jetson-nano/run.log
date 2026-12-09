@@ -1,0 +1,129 @@
+Jetson detected. For stable numbers run first:
+  sudo nvpmodel -m 0 && sudo jetson_clocks
+Power mode: NVPM WARN: fan mode is not set!
+== CPU (fp32) ==
+Benchmarking on jetson-nano-cpu (power source: jetson)
+SpectralGNN [full model]
+  torchscript  bs=1    median=  31.058 ms  p99= 114.348 ms        32.2 samples/s
+  torchscript  bs=8    median= 302.574 ms  p99= 357.326 ms        26.4 samples/s
+  torchscript  bs=32   median= 350.111 ms  p99= 637.015 ms        91.4 samples/s
+  torchscript  bs=128  median= 562.965 ms  p99= 812.033 ms       227.4 samples/s
+  torchscript  bs=512  median=1223.763 ms  p99=1375.979 ms       418.4 samples/s
+SpectralGNN [per-SU encoder]
+  torchscript  bs=1    median=  16.926 ms  p99=  23.853 ms        59.1 samples/s
+  torchscript  bs=8    median=  34.082 ms  p99= 226.169 ms       234.7 samples/s
+  torchscript  bs=32   median= 301.246 ms  p99= 348.112 ms       106.2 samples/s
+  torchscript  bs=128  median= 343.898 ms  p99= 404.231 ms       372.2 samples/s
+  torchscript  bs=512  median= 523.946 ms  p99= 586.778 ms       977.2 samples/s
+SpectralGNN [fusion centre]
+  torchscript  bs=1    median=   1.251 ms  p99=   1.360 ms       799.2 samples/s
+  torchscript  bs=8    median=  13.621 ms  p99=  24.005 ms       587.3 samples/s
+  torchscript  bs=32   median= 244.611 ms  p99= 316.620 ms       130.8 samples/s
+  torchscript  bs=128  median= 289.342 ms  p99= 357.967 ms       442.4 samples/s
+  torchscript  bs=512  median= 412.382 ms  p99= 688.144 ms      1241.6 samples/s
+SpectralConcatMLP [full model]
+  torchscript  bs=1    median=   0.566 ms  p99=   4.927 ms      1767.6 samples/s
+  torchscript  bs=8    median=   2.373 ms  p99=   6.372 ms      3370.9 samples/s
+  torchscript  bs=32   median=  14.423 ms  p99=  20.352 ms      2218.7 samples/s
+  torchscript  bs=128  median=  36.028 ms  p99=  54.278 ms      3552.7 samples/s
+  torchscript  bs=512  median=  69.597 ms  p99=  96.406 ms      7356.7 samples/s
+CEL-CNN [full model]
+  torchscript  bs=1    median=  11.873 ms  p99=  12.077 ms        84.2 samples/s
+  torchscript  bs=8    median=  33.415 ms  p99=  33.850 ms       239.4 samples/s
+  torchscript  bs=32   median= 109.694 ms  p99= 222.143 ms       291.7 samples/s
+  torchscript  bs=128  median= 608.395 ms  p99= 659.778 ms       210.4 samples/s
+  torchscript  bs=512  median=1674.955 ms  p99=1786.746 ms       305.7 samples/s
+CEL-CNN [per-SU model]
+  torchscript  bs=1    median=   3.851 ms  p99=   3.963 ms       259.7 samples/s
+  torchscript  bs=8    median=  11.003 ms  p99=  11.240 ms       727.1 samples/s
+  torchscript  bs=32   median=  37.921 ms  p99=  84.810 ms       843.9 samples/s
+  torchscript  bs=128  median= 203.041 ms  p99= 225.992 ms       630.4 samples/s
+  torchscript  bs=512  median= 556.571 ms  p99= 615.001 ms       919.9 samples/s
+Preprocessing
+  PSD grids for CEL-CNN / Spectral models                 median=   6.243 ms
+  handcrafted node features for STGNN / ConcatMLP         median=   7.613 ms
+Results written to /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cpu.json and /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cpu.csv
+== CUDA (fp32) ==
+Benchmarking on jetson-nano-cuda-fp32 (power source: jetson)
+SpectralGNN [full model]
+  torchscript  bs=1    median=   5.891 ms  p99=   6.031 ms       169.7 samples/s
+  torchscript  bs=8    median=   6.217 ms  p99=   6.369 ms      1286.8 samples/s
+  torchscript  bs=32   median=  11.538 ms  p99=  11.644 ms      2773.3 samples/s
+  torchscript  bs=128  median=  44.070 ms  p99=  44.274 ms      2904.5 samples/s
+  torchscript  bs=512  median= 172.871 ms  p99= 173.443 ms      2961.8 samples/s
+SpectralGNN [per-SU encoder]
+  torchscript  bs=1    median=   1.910 ms  p99=   1.986 ms       523.4 samples/s
+  torchscript  bs=8    median=   1.905 ms  p99=   1.986 ms      4199.7 samples/s
+  torchscript  bs=32   median=   3.065 ms  p99=   3.206 ms     10439.1 samples/s
+  torchscript  bs=128  median=  10.090 ms  p99=  10.145 ms     12685.5 samples/s
+  torchscript  bs=512  median=  39.000 ms  p99=  39.248 ms     13128.1 samples/s
+SpectralGNN [fusion centre]
+  torchscript  bs=1    median=   3.856 ms  p99=   3.995 ms       259.3 samples/s
+  torchscript  bs=8    median=   3.819 ms  p99=   3.916 ms      2095.0 samples/s
+  torchscript  bs=32   median=   4.739 ms  p99=   5.086 ms      6752.9 samples/s
+  torchscript  bs=128  median=  14.625 ms  p99=  14.734 ms      8752.0 samples/s
+  torchscript  bs=512  median=  56.821 ms  p99=  57.098 ms      9010.7 samples/s
+SpectralConcatMLP [full model]
+  torchscript  bs=1    median=   1.278 ms  p99=   1.353 ms       782.4 samples/s
+  torchscript  bs=8    median=   1.263 ms  p99=   1.317 ms      6333.1 samples/s
+  torchscript  bs=32   median=   1.491 ms  p99=   1.574 ms     21460.0 samples/s
+  torchscript  bs=128  median=   5.023 ms  p99=   5.066 ms     25482.4 samples/s
+  torchscript  bs=512  median=  19.270 ms  p99=  19.351 ms     26570.0 samples/s
+CEL-CNN [full model]
+  torchscript  bs=1    median=  11.346 ms  p99=  11.590 ms        88.1 samples/s
+  torchscript  bs=8    median=  11.403 ms  p99=  13.704 ms       701.5 samples/s
+  torchscript  bs=32   median=  31.183 ms  p99=  31.539 ms      1026.2 samples/s
+  torchscript  bs=128  median= 115.691 ms  p99= 116.005 ms      1106.4 samples/s
+  torchscript  bs=512  median= 408.338 ms  p99= 409.622 ms      1253.9 samples/s
+CEL-CNN [per-SU model]
+  torchscript  bs=1    median=   3.814 ms  p99=   3.898 ms       262.2 samples/s
+  torchscript  bs=8    median=   3.757 ms  p99=   3.858 ms      2129.3 samples/s
+  torchscript  bs=32   median=  10.575 ms  p99=  10.656 ms      3026.1 samples/s
+  torchscript  bs=128  median=  38.281 ms  p99=  38.542 ms      3343.7 samples/s
+  torchscript  bs=512  median= 134.461 ms  p99= 135.122 ms      3807.8 samples/s
+Preprocessing
+  PSD grids for CEL-CNN / Spectral models                 median=   6.265 ms
+  handcrafted node features for STGNN / ConcatMLP         median=   7.649 ms
+Results written to /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cuda-fp32.json and /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cuda-fp32.csv
+== CUDA (fp16) ==
+Benchmarking on jetson-nano-cuda-fp16 (power source: jetson)
+SpectralGNN [full model]
+  torchscript  bs=1    median=   7.803 ms  p99=   8.023 ms       128.2 samples/s
+  torchscript  bs=8    median=   6.395 ms  p99=   6.519 ms      1250.9 samples/s
+  torchscript  bs=32   median=  12.480 ms  p99=  12.564 ms      2564.2 samples/s
+  torchscript  bs=128  median=  47.520 ms  p99=  47.855 ms      2693.6 samples/s
+  torchscript  bs=512  median= 189.114 ms  p99= 190.415 ms      2707.4 samples/s
+SpectralGNN [per-SU encoder]
+  torchscript  bs=1    median=   1.910 ms  p99=   2.001 ms       523.6 samples/s
+  torchscript  bs=8    median=   1.907 ms  p99=   1.995 ms      4195.3 samples/s
+  torchscript  bs=32   median=   3.441 ms  p99=   3.491 ms      9300.5 samples/s
+  torchscript  bs=128  median=  11.708 ms  p99=  11.777 ms     10932.7 samples/s
+  torchscript  bs=512  median=  44.720 ms  p99=  44.953 ms     11449.1 samples/s
+SpectralGNN [fusion centre]
+  torchscript  bs=1    median=   5.115 ms  p99=   5.261 ms       195.5 samples/s
+  torchscript  bs=8    median=   3.843 ms  p99=   3.956 ms      2081.6 samples/s
+  torchscript  bs=32   median=   4.591 ms  p99=   5.121 ms      6970.1 samples/s
+  torchscript  bs=128  median=  14.194 ms  p99=  15.033 ms      9018.0 samples/s
+  torchscript  bs=512  median=  55.594 ms  p99=  55.929 ms      9209.6 samples/s
+SpectralConcatMLP [full model]
+  torchscript  bs=1    median=   1.289 ms  p99=   1.341 ms       775.5 samples/s
+  torchscript  bs=8    median=   1.296 ms  p99=   1.360 ms      6173.2 samples/s
+  torchscript  bs=32   median=   1.420 ms  p99=   1.457 ms     22527.4 samples/s
+  torchscript  bs=128  median=   4.829 ms  p99=   4.859 ms     26508.2 samples/s
+  torchscript  bs=512  median=  18.453 ms  p99=  18.558 ms     27745.7 samples/s
+CEL-CNN [full model]
+  torchscript  bs=1    median=  11.495 ms  p99=  11.798 ms        87.0 samples/s
+  torchscript  bs=8    median=  11.458 ms  p99=  11.615 ms       698.2 samples/s
+  torchscript  bs=32   median=  35.585 ms  p99=  35.797 ms       899.3 samples/s
+  torchscript  bs=128  median= 137.583 ms  p99= 137.891 ms       930.3 samples/s
+  torchscript  bs=512  median= 545.813 ms  p99= 546.508 ms       938.0 samples/s
+CEL-CNN [per-SU model]
+  torchscript  bs=1    median=   5.220 ms  p99=   5.425 ms       191.6 samples/s
+  torchscript  bs=8    median=   3.801 ms  p99=   3.902 ms      2105.0 samples/s
+  torchscript  bs=32   median=  12.000 ms  p99=  12.097 ms      2666.8 samples/s
+  torchscript  bs=128  median=  45.943 ms  p99=  46.117 ms      2786.0 samples/s
+  torchscript  bs=512  median= 182.029 ms  p99= 182.259 ms      2812.7 samples/s
+Results written to /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cuda-fp16.json and /home/anjani/Partial-Observations/benchmark_results/jetson-nano/jetson-nano-cuda-fp16.csv
+
+Copy /home/anjani/Partial-Observations/benchmark_results/jetson-nano/*.json from every device into one folder, then run:
+  PYTHONPATH=src python3 -m benchmark.compare <folder> --output-dir <folder>/comparison

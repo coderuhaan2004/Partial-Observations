@@ -1,46 +1,45 @@
 # Dataset analysis
 
-Analyze a dataset directory containing the three SU frame files
-(`su-001.jsonl` through `su-003.jsonl`) and three PU event files
-(`pu-001.jsonl` through `pu-003.jsonl`). JSON arrays are also accepted for
-`.json` event files. JSONL SU streams are processed one record at a time, so
-large IQ arrays are not retained in memory.
+Summarises a dataset collected by the [hardware experiment](../experiment/README.md)
+or a simulation: frame counts, SNR, and how often each channel is occupied.
+It also measures RF statistics used to calibrate the Python simulation.
 
-Run from the repository root:
+## Files
+
+```
+dataset_analysis/
+├── analysis.py        # dataset summary (CSV tables, plots, summary.txt)
+├── rf_calibration.py  # noise floor, tone offsets, timing delays, etc.
+├── __main__.py        # lets you run `python -m dataset_analysis`
+├── test_analysis.py   # unit tests
+└── dataset_summary/   # example output
+```
+
+## Run
+
+From the repository root. The data folder must contain `su-001..003.jsonl`
+and `pu-001..003.jsonl`.
+
+Dataset summary:
 
 ```bash
 PYTHONPATH=src python -m dataset_analysis \
-  --data-dir path/to/experiment/data \
-  --output-dir path/to/experiment/summary
+  --data-dir path/to/data \
+  --output-dir path/to/summary
 ```
 
-The report contains:
-
-- `su_summary.csv`: frame counts, timestamp coverage/rate, and SNR statistics.
-- `pu_summary.csv`: event/idle counts, logged duration, and duration-weighted
-  per-channel occupancy for each PU.
-- `channel_summary.csv`: global occupancy from the union of PU intervals and
-  per-PU channel occupancy.
-- `summary.txt`: a readable overview and metric definitions.
-- `channel_occupancy.png`, `pu_channel_occupancy.png`, and
-  `snr_distribution.png`.
-
-The global occupancy fraction is based on the time covered by the PU event
-logs; overlapping PUs are combined rather than double-counted. The analysis
-supports any positive number of channels, although the experiment uses ten.
-
-## RF calibration statistics
-
-`rf_calibration.py` measures the radio and timing statistics used to
-calibrate `src/python-sim`: noise floor, idle IQ RMS, DC residual, idle and
-occupied channel peaks, per-PU tone frequency offsets, frame-interval
-jitter, and how long after a logged PU event the SU detector actually sees
-the channel switch. It works with one, two, or three SU streams.
+RF calibration statistics (works with 1–3 SU files):
 
 ```bash
 PYTHONPATH=src python -m dataset_analysis.rf_calibration \
-  --data-dir path/to/experiment --output calibration.json \
+  --data-dir path/to/data --output calibration.json \
   --max-frames 40000 --stride 25
 ```
 
-Run it on hardware and simulated data and compare the two reports.
+## Output
+
+- `su_summary.csv`, `pu_summary.csv`, `channel_summary.csv`: per-SU,
+  per-PU and per-channel statistics.
+- `summary.txt`: readable overview.
+- `pu_channel_occupancy.png`, `snr_distribution.png`, `channel_occupancy.png`.
+- `calibration.json`: RF statistics (from `rf_calibration`).

@@ -6,3 +6,4 @@ PartialObservation
 .venv
 src/MATLAB-simulation-experiment
 src/training/Comparisons
+jetson-setup
