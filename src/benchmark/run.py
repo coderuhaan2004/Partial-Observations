@@ -170,7 +170,7 @@ def benchmark_module(module, make_inputs, args, runtime, power_reader):
 def preprocessing_rows(args):
     """Time the repository's IQ -> model-input feature extraction (CPU, numpy)."""
     try:
-        from training.dataloaders.spectrum import extract_channel_psd, extract_node_features
+        from training.common.data import extract_channel_psd, extract_node_features
     except ImportError as error:
         print("Skipping preprocessing timing ({})".format(error))
         return []

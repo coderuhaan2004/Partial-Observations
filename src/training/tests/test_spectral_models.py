@@ -4,9 +4,9 @@ import torch
 from torch.utils.data import DataLoader, TensorDataset
 
 from training.config import CFG, SU_LOCATIONS
-from training.ConcatMLP.spectral_concat_mlp import SpectralConcatMLP
-from training.GNN.spectral_gnn import SpectralGNN, reference_to_noise_floor
-from training.spectral_train import (
+from training.models.spectral_concat_mlp import SpectralConcatMLP
+from training.models.spectral_gnn import SpectralGNN, reference_to_noise_floor
+from training.common.training import (
     SPECTRAL_MODEL_VARIANTS,
     build_spectral_model,
     fit_spectral_model,

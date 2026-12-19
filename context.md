@@ -15,7 +15,7 @@ Summary of the project state, findings, and next steps (last updated
   used for RF calibration). Simulated data from `src/python-sim`.
 * **Models before this work** (`src/training`): CEL-CNN (paper baseline,
   Zhang et al., IEEE TCCN 2024), STGNN, ConcatMLP. Runner:
-  `python -m training.paper_results`.
+  `python -m training.scenario1.run`.
 
 ## 2. Existing Experiment_1 results (chronological 70/15/15 split)
 
@@ -51,24 +51,24 @@ Summary of the project state, findings, and next steps (last updated
 
 ### Architectural changes (`src/training`)
 
-* `GNN/spectral_gnn.py` – **SpectralGNN**: CEL-style shared per-SU CNN
+* `models/spectral_gnn.py` – **SpectralGNN**: CEL-style shared per-SU CNN
   encoder producing one token per (SU, channel); per-channel graph attention
   among SUs with a learned distance prior and location embedding;
   reliability-weighted readout (a blind SU does not dilute a sighted one,
   unlike CEL's equal probability average); cross-channel mixing; explicit
   `su_mask` for missing SUs; auxiliary local heads. 22,404 parameters
   (47 % of CEL-CNN's 47,790) at similar MACs.
-* `ConcatMLP/spectral_concat_mlp.py` – **SpectralConcatMLP**: centralised
+* `models/spectral_concat_mlp.py` – **SpectralConcatMLP**: centralised
   concatenation baseline on the PSD grid with one MLP shared across
   channels (20,747 parameters).
-* `spectral_train.py` – training with SU-dropout augmentation and
+* `common/training.py` – training with SU-dropout augmentation and
   auxiliary loss; ablations `SpectralGNN-MeanFusion` and
   `SpectralGNN-NoSUDropout`.
-* `paper_results.py` – trains all 7 models; `--pretrained-dir` evaluates
+* `scenario1/run.py` – trains all 7 models; `--pretrained-dir` evaluates
   saved checkpoints without training; energy-detector OR/majority baselines;
   SU-failure and single-SU scenarios; saves `test_predictions.npz`.
 
-### Metrics (`src/training/evaluation.py`, `docs/evaluation-metrics.md`)
+### Metrics (`src/training/metrics/extended.py`, `docs/evaluation-metrics.md`)
 
 From the literature: PD at fixed PFA (1/5/10 %), ROC-AUC, convergence,
 per-band PD/PFA, ED + majority-vote baseline, parameters/MACs, runtime vs

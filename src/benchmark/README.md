@@ -33,7 +33,7 @@ benchmark/
 
    This writes `benchmark_results/<label>-cpu.json` (and `-cuda-fp32` /
    `-cuda-fp16` on a GPU). To record which trained weights were used, add
-   `--checkpoint-dir src/training/results_all_seed42`.
+   `--checkpoint-dir src/training/results/scenario1/seed42`.
 
 2. Copy the JSON files from all devices into one folder and compare:
 

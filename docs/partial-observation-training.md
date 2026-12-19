@@ -64,8 +64,8 @@ test. This avoids putting adjacent, highly correlated IQ frames in different
 partitions. To train on Experiment 1 from the repository root:
 
 ```bash
-PYTHONPATH=src python3 -m training.GNN.train \
-  --data-dir src/data/secondary/Experiment_1
+PYTHONPATH=src python3 -m training.scenario1.run \
+  --data-dir src/data/secondary/Real/Experiment_1
 ```
 
 Our partial observation is dynamic and sample-dependent. A PU can use any
@@ -164,7 +164,7 @@ the repository root:
 
 ```bash
 python -m pip install -r src/training/requirements.txt
-PYTHONPATH=src python -m training.paper_results \
+PYTHONPATH=src python -m training.scenario1.run \
   --data-dir path/to/experiment \
   --output-dir path/to/results \
   --epochs 50 \
@@ -234,7 +234,7 @@ CEL-CNN instead reads the 32 x 10 PSD grid, which keeps the tone peak.
 The new models use the same grid as CEL-CNN, so differences come from the
 architecture and fusion, not the input.
 
-`SpectralGNN` (`training/GNN/spectral_gnn.py`):
+`SpectralGNN` (`training/models/spectral_gnn.py`):
 
 1. Every SU runs a shared CNN encoder on its own PSD grid, referenced to the
    frame's median bin (noise floor). Kernels span three channels (adjacent
@@ -251,7 +251,7 @@ architecture and fusion, not the input.
 4. A 3-tap convolution across channels mixes neighbouring channels before
    the per-channel output.
 
-Training (`training/spectral_train.py`) uses the CEL loaders and split,
+Training (`training/common/training.py`) uses the CEL loaders and split,
 pos-weighted BCE, AdamW with cosine decay, checkpoint selection by
 validation F1, random single-SU dropout (15 % of samples), and an auxiliary
 loss on the local heads (weight 0.3). Missing SUs are excluded through
@@ -261,7 +261,7 @@ Ablations: `SpectralGNN-MeanFusion` replaces attention and reliability
 pooling with a mean over SUs; `SpectralGNN-NoSUDropout` trains without SU
 dropout.
 
-`SpectralConcatMLP` (`training/ConcatMLP/spectral_concat_mlp.py`) is the
+`SpectralConcatMLP` (`training/models/spectral_concat_mlp.py`) is the
 improved centralised baseline. It keeps concatenation fusion, but classifies
 channel *c* from the noise-referenced PSD of channels *c−1, c, c+1* at all
 SUs with one MLP shared by all channels.
@@ -269,7 +269,7 @@ SUs with one MLP shared by all channels.
 Train everything, or only the new models:
 
 ```bash
-PYTHONPATH=src python -m training.paper_results \
+PYTHONPATH=src python -m training.scenario1.run \
   --data-dir path/to/Experiment_1 --output-dir results_all --epochs 30 \
   --models CEL-CNN SpectralGNN SpectralGNN-MeanFusion SpectralGNN-NoSUDropout SpectralConcatMLP
 ```
@@ -277,10 +277,9 @@ PYTHONPATH=src python -m training.paper_results \
 Re-evaluate saved checkpoints with the new metrics without retraining:
 
 ```bash
-mkdir all_checkpoints && cp src/training/results_CEL/*.pt src/training/results_our_models/*.pt all_checkpoints/
-PYTHONPATH=src python -m training.paper_results \
+PYTHONPATH=src python -m training.scenario1.run \
   --data-dir path/to/Experiment_1 --output-dir results_reevaluated \
-  --models STGNN ConcatMLP CEL-CNN --pretrained-dir all_checkpoints
+  --models STGNN ConcatMLP CEL-CNN --pretrained-dir src/training/results/scenario1/seed42
 ```
 
 Note that the STGNN and ConcatMLP checkpoints in `results_our_models` were
@@ -291,16 +290,16 @@ them gives the fair comparison.
 
 * `test_predictions.npz` – test labels, timestamps, SU detector decisions,
   and every model's validation and test scores.
-* `extended_metrics.json` – metrics from `training/evaluation.py` (see
+* `extended_metrics.json` – metrics from `training/metrics/extended.py` (see
   `docs/evaluation-metrics.md`); recompute with
-  `python -m training.evaluation --predictions .../test_predictions.npz`.
+  `python -m training.metrics.extended --predictions .../test_predictions.npz`.
 * `su_failure_robustness.png` and `comparison_metrics.json →
   su_failure_robustness` – F1/PD/PFA with one SU missing and with a single SU.
 * `pd_at_fixed_pfa.png` – test PD at 1, 5, and 10 % PFA.
 
 ### Evaluation fixes
 
-* `paper_results._fit_model` now switches the model to `eval()` before
+* `common.training.fit_feature_model` now switches the model to `eval()` before
   validation and testing. Previously STGNN (Dropout) and ConcatMLP
   (BatchNorm, Dropout) were validated and tested in training mode, which
   made BatchNorm normalise each chronological test batch with its own

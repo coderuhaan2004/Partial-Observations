@@ -2,7 +2,7 @@
 # Run the inference benchmark on this machine with consistent settings.
 #
 # Usage:  src/benchmark/run_benchmark.sh [device-label] [extra benchmark args]
-# Example: src/benchmark/run_benchmark.sh jetson-nano --checkpoint-dir src/training/results_CEL
+# Example: src/benchmark/run_benchmark.sh jetson-nano --checkpoint-dir src/training/results/scenario1/seed42
 #
 # Environment overrides: PYTHON (default python3), OUTPUT_DIR (default
 # <repo>/benchmark_results).

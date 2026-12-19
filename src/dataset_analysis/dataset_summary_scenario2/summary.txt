@@ -1,0 +1,23 @@
+Scenario 2 dataset summary (Experiment_2, one moving SU)
+SU file: su-001_exp2.jsonl; PU files: pu-001 (2).jsonl, pu-002 (1).json, pu-003 (1).json
+SU frames: 355,475 from 2026-10-18 17:13:20 to 2026-10-19 03:58:22 UTC
+Frames within 120 s of a move or outside PU coverage: 6,088
+
+SU stream per position:
+- left: 115,233 frames, 2026-10-18 17:13:20 to 2026-10-18 20:38:12, 9.37 frames/s, 1.73 SNR values/frame, SNR 22.1 +/- 7.3 dB
+- center: 113,838 frames, 2026-10-18 20:42:13 to 2026-10-19 00:10:12, 9.12 frames/s, 1.01 SNR values/frame, SNR 19.5 +/- 5.9 dB
+- right: 120,316 frames, 2026-10-19 00:14:13 to 2026-10-19 03:55:23, 9.07 frames/s, 1.95 SNR values/frame, SNR 21.0 +/- 5.0 dB
+- all: 349,387 frames, 2026-10-18 17:13:20 to 2026-10-19 03:55:23, 9.18 frames/s, 1.57 SNR values/frame, SNR 21.1 +/- 6.2 dB
+
+PU activity:
+- pu-001: 1077 events, 66.2% active, 10.53 h, mean event 35.2 s, 1.03 channels on average
+- pu-002: 1081 events, 66.2% active, 10.61 h, mean event 35.3 s, 0.99 channels on average
+- pu-003: 1087 events, 67.4% active, 10.56 h, mean event 35.0 s, 1.02 channels on average
+
+Mean occupied channels per frame (union): 2.77
+Channel time with two or more PUs on it: 2.8%
+
+PU visibility (frames > 2 s from a PU switch; PSD on every 15th frame):
+- left: detection pu-001 0.553, pu-002 0.999, pu-003 0.199; PFA 0.0002; PSD margin pu-001 +14.6 dB, pu-002 +28.1 dB, pu-003 +11.1 dB
+- center: detection pu-001 0.126, pu-002 0.867, pu-003 0.021; PFA 0.0003; PSD margin pu-001 +7.7 dB, pu-002 +21.2 dB, pu-003 +5.1 dB
+- right: detection pu-001 0.994, pu-002 0.972, pu-003 0.047; PFA 0.0003; PSD margin pu-001 +21.6 dB, pu-002 +21.7 dB, pu-003 +6.6 dB

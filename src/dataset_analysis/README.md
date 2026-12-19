@@ -12,7 +12,9 @@ dataset_analysis/
 ├── rf_calibration.py  # noise floor, tone offsets, timing delays, etc.
 ├── __main__.py        # lets you run `python -m dataset_analysis`
 ├── test_analysis.py   # unit tests
-└── dataset_summary/   # example output
+├── scenario2_summary.py         # scenario-2 (moving SU) summary
+├── dataset_summary_scenario1/   # Experiment_1 output
+└── dataset_summary_scenario2/   # Experiment_2 output
 ```
 
 ## Run

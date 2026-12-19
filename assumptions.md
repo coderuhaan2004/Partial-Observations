@@ -18,7 +18,7 @@ says where it matters, so it can be revisited.
    from the existing `results_CEL` and `results_our_models` JSON files
    (trained on Colab). New models were validated end-to-end only on a
    1-hour simulated dataset; their Experiment_1 numbers must be produced by
-   rerunning `training.paper_results` on Colab.
+   rerunning `training.scenario1.run` on Colab.
 3. **Experiment_2 is used only for RF calibration.** It contains one SU
    stream (`su-001_exp2.jsonl`) and three PU logs, which is enough to
    measure noise, offsets, and timing but not to train fusion models.

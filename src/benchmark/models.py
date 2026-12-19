@@ -15,12 +15,12 @@ import os
 import torch
 import torch.nn as nn
 
-from training.CEL.cnn_models import DecoupledCNN
-from training.ConcatMLP.model import ConcatMLP
-from training.ConcatMLP.spectral_concat_mlp import SpectralConcatMLP
+from training.models.cel_cnn import DecoupledCNN
+from training.models.concat_mlp import ConcatMLP
+from training.models.spectral_concat_mlp import SpectralConcatMLP
 from training.config import CFG, SU_LOCATIONS
-from training.GNN.graph import STGNN, compute_edge_weights
-from training.GNN.spectral_gnn import SpectralGNN
+from training.models.stgnn import STGNN, compute_edge_weights
+from training.models.spectral_gnn import SpectralGNN
 
 
 N_SU = CFG["n_su"]

@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from training.evaluation import (
+from training.metrics.extended import (
     calibration_metrics,
     cfar_metrics,
     evaluate_scores,

@@ -38,7 +38,7 @@ experiment.
 | Parameter count, MACs | CEL Table IV | `benchmark` complexity table |
 | Runtime vs batch size | CEL Fig. 16 | `benchmark` (`latency_vs_batch.png`) on CPU, GPU, Jetson |
 | Generalisation: changed channel / modulation / SU location | CEL cases 3–5 | not on hardware (single fixed setup); possible in `python-sim` by changing `SimulationConfig` for the test run |
-| Small training data | CEL case 2 | not automated; run `paper_results` on a shorter dataset |
+| Small training data | CEL case 2 | not automated; run `training.scenario1.run` on a shorter dataset |
 | Robustness to missing / failed sensors | RoGL-CSS, GNN survey | `su_failure_robustness` (drop one SU, keep one SU) |
 | Reporting overhead (bytes per SU per decision) | survey, AirComp work | `report_bytes_per_su` in the benchmark |
 | Energy per decision | survey (SNN work) | benchmark `--power` (Jetson INA3221, nvidia-smi, RAPL) |

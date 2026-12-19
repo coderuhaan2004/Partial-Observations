@@ -3,8 +3,8 @@ import unittest
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from training.CEL.train import _collect_predictions, aggregate_cel_models
-from training.CEL.cnn_models import DecoupledCNN
+from training.common.training import _collect_predictions, aggregate_cel_models
+from training.models.cel_cnn import DecoupledCNN
 
 
 class DecoupledCNNTests(unittest.TestCase):
